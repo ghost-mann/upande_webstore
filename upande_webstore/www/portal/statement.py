@@ -15,7 +15,9 @@ def get_context(context):
 	)
 	context.to_date = getdate(frappe.form_dict.get("to") or nowdate())
 	context.statement = get_statement(context.from_date, context.to_date)
-	context.currency = frappe.get_cached_value(
+	# the customer's own currency where their ledger has one, so the figures
+	# match the invoices they were sent
+	context.currency = context.statement.get("currency") or frappe.get_cached_value(
 		"Company", frappe.defaults.get_global_default("company"), "default_currency"
 	)
 	return context
