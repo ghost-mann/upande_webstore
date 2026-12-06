@@ -118,6 +118,7 @@
   "enable_hero_stats",
   "enable_category_cards",
   "enable_footer",
+  "enable_contact",
   "modules_tab",
   "box_packing_section",
   "enable_box_packing",
@@ -812,6 +813,13 @@
    "fieldname": "enable_footer",
    "fieldtype": "Select",
    "label": "Footer",
+   "options": "\nEnabled\nDisabled"
+  },
+  {
+   "description": "A Contact page (/portal/contact) any visitor can write to. Each message becomes a Lead and is emailed to the Sales Notification Emails. Blank inherits Webstore Settings; Disabled turns this off for this store even when the site-wide setting is on.",
+   "fieldname": "enable_contact",
+   "fieldtype": "Select",
+   "label": "Contact Form",
    "options": "\nEnabled\nDisabled"
   },
   {

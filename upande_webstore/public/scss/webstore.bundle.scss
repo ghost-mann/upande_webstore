@@ -1687,3 +1687,17 @@ html { scroll-behavior: smooth; }
 	.ws-card:hover, .ws-tile:hover, .ws-kpi:hover, .ws-catcard:hover { transform: none; }
 	.btn:active, .ws-member-btn:active { transform: none; }
 }
+
+// Contact page
+.ws-contact { padding: 2.2rem 2.4rem; }
+.ws-contact .ws-pagehead-title { font-size: 2rem; margin: 0.5rem 0 0.4rem; }
+.ws-contact-lede { margin-bottom: 1.6rem; }
+.ws-contact-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
+.ws-contact-actions { display: flex; justify-content: center; margin-top: 0.4rem; }
+.ws-contact-actions .btn { min-width: 12rem; }
+.ws-contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 575px) {
+	.ws-contact { padding: 1.4rem 1.1rem; }
+	.ws-contact-grid { grid-template-columns: 1fr; }
+	.ws-contact-actions .btn { width: 100%; }
+}

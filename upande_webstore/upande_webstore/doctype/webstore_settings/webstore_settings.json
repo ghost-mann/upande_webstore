@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-06 13:00:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -133,6 +133,7 @@
   "enable_hero_stats",
   "enable_category_cards",
   "enable_footer",
+  "enable_contact",
   "portal_features_section",
   "enable_portal",
   "enable_dashboard",
@@ -919,6 +920,13 @@
    "fieldtype": "Check",
    "label": "Footer",
    "default": "1"
+  },
+  {
+   "fieldname": "enable_contact",
+   "fieldtype": "Check",
+   "label": "Contact Form",
+   "default": "0",
+   "description": "A Contact page (/portal/contact) any visitor can write to. Each message becomes a Lead and is emailed to the Sales Notification Emails."
   },
   {
    "fieldname": "portal_features_section",

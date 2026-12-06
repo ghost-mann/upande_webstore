@@ -149,6 +149,7 @@ PER_STORE_TRISTATE = (
 	"enable_hero_stats",
 	"enable_category_cards",
 	"enable_footer",
+	"enable_contact",
 )
 
 #: Everything a store may override, in one tuple, for callers that do not care

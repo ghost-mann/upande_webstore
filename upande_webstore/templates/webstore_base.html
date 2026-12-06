@@ -61,6 +61,9 @@
 			</button>
 			{% endif %}
 			<a href="{{ webstore_urls.store }}" class="{{ 'active' if pathname and pathname.startswith('store') else '' }}">{{ _("Store") }}</a>
+			{% if webstore_features.contact %}
+			<a href="/portal/contact" class="{{ 'active' if pathname and pathname.startswith('portal/contact') else '' }}">{{ _("Contact") }}</a>
+			{% endif %}
 			{% if frappe.session.user != "Guest" %}
 			{% if webstore_features.wishlist %}
 			<a href="{{ webstore_urls.wishlist }}" class="{{ 'active' if pathname and pathname.startswith('wishlist') else '' }}">{{ _("Wishlist") }}</a>
@@ -145,6 +148,7 @@
 			<div>
 				<h6>{{ _("Contact") }}</h6>
 				<ul>
+					{% if webstore_features.contact %}<li><a href="/portal/contact">{{ _("Send us a message") }}</a></li>{% endif %}
 					<li><a href="mailto:{{ webstore_branding.footer_contact_email }}">{{ webstore_branding.footer_contact_email }}</a></li>
 					<li>{{ webstore_branding.footer_hours }}</li>
 					<li>{{ webstore_branding.footer_location }}</li>
