@@ -71,6 +71,16 @@ class TestCheckout(IntegrationTestCase):
 		self.assertEqual(cart_doc.status, "Ordered")
 		self.assertEqual(cart_doc.quotation, quotation.name)
 
+	def test_quotation_is_owned_by_the_buyer(self):
+		"""Built as Administrator, it used to read "created by Administrator"
+		on the desk instead of naming the portal user who placed it."""
+		from upande_webstore.api import cart, checkout
+
+		cart.add_item("WS-CHK-ITEM", 1)
+		result = checkout.place_order()
+		owner = frappe.db.get_value("Quotation", result["quotation"], "owner")
+		self.assertEqual(owner, "checkout.user@example.com")
+
 	def test_empty_cart_rejected(self):
 		from upande_webstore.api import checkout
 
@@ -164,6 +174,14 @@ class TestDirectOrder(IntegrationTestCase):
 		self.assertEqual(order.items[0].item_code, "WS-SO-ITEM")
 		self.assertEqual(order.items[0].qty, 4)
 		self.assertEqual(order.items[0].rate, 40)
+
+	def test_sales_order_is_owned_by_the_buyer(self):
+		from upande_webstore.api import cart, checkout
+
+		cart.add_item("WS-SO-ITEM", 2)
+		result = checkout.place_order(mode="order")
+		owner = frappe.db.get_value("Sales Order", result["sales_order"], "owner")
+		self.assertEqual(owner, "direct.buyer@example.com")
 
 	def test_po_reference_and_notes_survive(self):
 		"""Sales Order has no customer_po_reference field — the PO must land in
