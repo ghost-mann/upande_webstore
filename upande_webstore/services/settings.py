@@ -161,13 +161,15 @@ def get_appearance():
 def update_website_context(context):
 	from upande_webstore.theme import get_theme
 
-	theme = get_theme(get_settings())
+	settings = get_settings()
+	theme = get_theme(settings)
 	context.webstore_tokens = theme.tokens
 	context.webstore_custom_css = theme.custom_css
 	context.webstore_font_link = theme.font_link
 	context.webstore_branding = theme.branding
 	context.webstore_features = theme.features
 	context.webstore_occasion = theme.occasion
+	context.webstore_qty_label = (settings.get("quantity_label") or "").strip() or frappe._("Qty")
 	# retained one release for anything still reading the old key
 	context.webstore_appearance = get_appearance()
 

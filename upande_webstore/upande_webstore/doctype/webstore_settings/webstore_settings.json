@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-11-24 16:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -16,6 +16,7 @@
   "default_territory",
   "quotation_validity_days",
   "stock_display",
+  "quantity_label",
   "notification_emails",
   "warehouses",
   "packing_section",
@@ -233,6 +234,12 @@
    "label": "Stock Display",
    "options": "In/Out Badge\nExact Quantity\nLow Stock Warning",
    "default": "In/Out Badge"
+  },
+  {
+   "fieldname": "quantity_label",
+   "fieldtype": "Data",
+   "label": "Quantity Column Label",
+   "description": "Heading of the quantity column on the cart, quotations, orders and invoices, e.g. Qty (Stems). Blank shows Qty."
   },
   {
    "fieldname": "notification_emails",

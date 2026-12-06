@@ -23,7 +23,7 @@
 <div class="ws-panel">
 	<div class="ws-panel-head"><h3>{{ _("Items") }}</h3><div class="meta">{{ doc.items | length }}</div></div>
 	<table class="table">
-		<thead><tr><th>{{ _("Item") }}</th><th class="text-right">{{ _("Qty") }}</th><th class="text-right">{{ _("Rate") }}</th><th class="text-right">{{ _("Amount") }}</th></tr></thead>
+		<thead><tr><th>{{ _("Item") }}</th><th class="text-right">{{ webstore_qty_label or _("Qty") }}</th><th class="text-right">{{ _("Rate") }}</th><th class="text-right">{{ _("Amount") }}</th></tr></thead>
 		<tbody>
 		{% for row in doc.items %}
 		<tr><td>{{ row.item_name }}</td><td class="text-right">{{ row.qty }}</td>
