@@ -5,6 +5,11 @@
 <div class="col-md-4 mb-4">
 	<div class="ws-card">
 		{% if p.featured %}<span class="ws-featured-flag">{{ _("Featured") }}</span>{% endif %}
+		{% if p.stock %}
+		<span class="ws-stock-flag {{ 'in' if p.stock.in_stock else 'out' }}{{ ' low' if p.stock.low }}"><span class="ws-led"></span>
+			{%- if p.stock.in_stock %}{% if p.stock.low %}{{ _("Only {0} left").format(p.stock.qty | int) }}{% else %}{{ _("In stock") }}{% if p.stock.show_qty %} · {{ p.stock.qty | int }}{% endif %}{% endif %}{% else %}{{ _("Out of stock") }}{% endif -%}
+		</span>
+		{% endif %}
 		{% if p.image %}
 		<div class="ws-card-media">
 			<img src="{{ p.image }}" alt="{{ p.web_title }}" loading="lazy">
@@ -31,11 +36,6 @@
 				{% elif p.price %}
 				<span class="ws-price">{{ frappe.utils.fmt_money(p.price.rate, currency=p.price.currency) }}
 					{% if p.price.is_customer_price %}<span class="badge badge-accent">{{ _("Your price") }}</span>{% endif %}
-				</span>
-				{% endif %}
-				{% if p.stock %}
-				<span class="ws-stock {{ 'in' if p.stock.in_stock else 'out' }}"><span class="ws-led"></span>
-					{% if p.stock.in_stock %}{% if p.stock.low %}{{ _("Only {0} left").format(p.stock.qty | int) }}{% else %}{{ _("In stock") }}{% if p.stock.show_qty %} · {{ p.stock.qty | int }}{% endif %}{% endif %}{% else %}{{ _("Out of stock") }}{% endif %}
 				</span>
 				{% endif %}
 			</div>

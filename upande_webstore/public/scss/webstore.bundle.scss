@@ -1288,6 +1288,30 @@ select.form-control { border-radius: 999px; }
 	z-index: 1;
 	box-shadow: 0 2px 8px rgba(10, 10, 10, 0.18);
 }
+// stock on the image, opposite the Featured flag, so it is the first thing a
+// buyer sees rather than a small pill under the price
+.ws-stock-flag {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: #fff;
+	font-size: 0.64rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 3px 10px;
+	border-radius: 999px;
+	z-index: 1;
+	box-shadow: 0 2px 8px rgba(10, 10, 10, 0.18);
+	pointer-events: none;
+}
+.ws-stock-flag .ws-led { width: 6px; height: 6px; background: rgba(255, 255, 255, 0.9); }
+.ws-stock-flag.in { background: var(--ws-success); }
+.ws-stock-flag.in.low { background: var(--ws-warning); }
+.ws-stock-flag.out { background: var(--ws-destructive); }
 .ws-card .ws-card-view {
 	position: absolute;
 	right: 0.8rem;
