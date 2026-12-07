@@ -1,6 +1,6 @@
 @charset "UTF-8";
 
-/* ../../../../../tmp/tmp-1948452-BxrwYwLK8K1P/upande_webstore/upande_webstore/public/scss/webstore.bundle.css */
+/* ../../../../../tmp/tmp-173004-FyKjO2kgYlJY/upande_webstore/upande_webstore/public/scss/webstore.bundle.css */
 @font-face {
   font-family: "Poppins";
   src: url(/assets/upande_webstore/fonts/poppins-latin-400.woff2) format("woff2");
@@ -235,7 +235,7 @@ a:hover {
   white-space: nowrap;
 }
 .ws-occasion-bar button {
-  margin-left: auto;
+  margin-right: auto;
   background: none;
   border: 0;
   color: inherit;
@@ -311,7 +311,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  margin-left: auto;
+  margin-right: auto;
 }
 .ws-nav > a {
   color: var(--ws-ink-4) !important;
@@ -336,7 +336,7 @@ a:hover {
 #webstore-cart-badge {
   position: absolute;
   top: -2px;
-  right: -2px;
+  left: -2px;
   background: var(--ws-accent);
   color: var(--ws-on-accent);
   font-family: var(--ws-font-mono);
@@ -360,7 +360,7 @@ a:hover {
   font-weight: 500 !important;
   font-size: 0.83rem;
   box-shadow: 0 4px 14px rgba(10, 10, 10, 0.18);
-  margin-left: 0.35rem;
+  margin-right: 0.35rem;
   transition: box-shadow 160ms ease, transform 80ms ease;
 }
 .ws-member-btn:hover {
@@ -387,12 +387,12 @@ a:hover {
   font-size: 0.72rem;
   letter-spacing: 0.02em;
   flex: none;
-  margin-left: 0.45rem;
+  margin-right: 0.45rem;
 }
 .ws-currency {
   display: inline-flex;
   align-items: center;
-  margin-right: 0.35rem;
+  margin-left: 0.35rem;
 }
 .ws-currency select {
   -webkit-appearance: none;
@@ -405,12 +405,12 @@ a:hover {
   font-family: var(--ws-font-sans);
   font-size: 0.8rem;
   font-weight: 500;
-  padding: 0.48rem 1.75rem 0.48rem 0.95rem;
+  padding: 0.48rem 0.95rem 0.48rem 1.75rem;
   cursor: pointer;
   transition: background 160ms ease, color 160ms ease;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23807a6f' stroke-width='1.5' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.85rem center;
+  background-position: left 0.85rem center;
 }
 .ws-currency select:hover {
   background-color: rgba(10, 10, 10, 0.07);
@@ -427,7 +427,7 @@ a:hover {
   font-family: var(--ws-font-sans);
   font-size: 0.8rem;
   font-weight: 500;
-  padding: 0.48rem 0.7rem 0.48rem 0.95rem;
+  padding: 0.48rem 0.95rem 0.48rem 0.7rem;
   cursor: pointer;
   transition: background 160ms ease, color 160ms ease;
 }
@@ -980,7 +980,7 @@ select.form-control {
   box-shadow: 0 4px 14px rgba(10, 10, 10, 0.18);
 }
 .ws-side-link .n {
-  margin-left: auto;
+  margin-right: auto;
   font-size: 0.62rem;
   font-weight: 600;
   color: var(--ws-ink-4);
@@ -1023,7 +1023,7 @@ select.form-control {
   padding-top: 1.1rem;
 }
 .ws-side-user .ws-avatar {
-  margin-left: 0;
+  margin-right: 0;
 }
 .ws-side-user-info {
   min-width: 0;
@@ -1044,7 +1044,7 @@ select.form-control {
   color: var(--ws-ink-mute);
 }
 .ws-side-gear {
-  margin-left: auto;
+  margin-right: auto;
   width: 34px;
   height: 34px;
   border: 0;
@@ -1115,7 +1115,7 @@ select.form-control {
   letter-spacing: 0.16em;
   color: var(--ws-ink-mute);
   margin-bottom: 0.8rem;
-  padding-right: 64px;
+  padding-left: 64px;
 }
 .ws-kpi-value {
   font-size: clamp(1.7rem, 2.6vw, 2.4rem);
@@ -1166,7 +1166,7 @@ select.form-control {
 }
 .ws-kpi-spark {
   position: absolute;
-  right: 16px;
+  left: 16px;
   top: 20px;
   width: 58px;
   height: 26px;
@@ -1233,7 +1233,7 @@ select.form-control {
   font-weight: 600;
   color: var(--ws-ink);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: left;
 }
 .ws-list-qty small {
   display: block;
@@ -1432,7 +1432,7 @@ select.form-control {
 }
 .ws-tile .ws-tile-links a {
   display: inline-block;
-  margin: 0.1rem 0.9rem 0 0;
+  margin: 0.1rem 0 0 0.9rem;
   font-weight: 500;
 }
 .ws-section-title {
@@ -1504,7 +1504,7 @@ select.form-control {
   inset: 0;
   background:
     linear-gradient(
-      78deg,
+      -78deg,
       rgba(10, 10, 10, 0.88) 20%,
       rgba(10, 10, 10, 0.5) 55%,
       rgba(10, 10, 10, 0.18) 100%),
@@ -1631,8 +1631,8 @@ select.form-control {
 }
 .ws-catcard-label {
   position: absolute;
-  left: 1.25rem;
   right: 1.25rem;
+  left: 1.25rem;
   bottom: 1.1rem;
   z-index: 1;
   display: flex;
@@ -1653,7 +1653,7 @@ select.form-control {
 .ws-catcard-arrow {
   position: absolute;
   top: 1rem;
-  right: 1rem;
+  left: 1rem;
   z-index: 1;
   width: 32px;
   height: 32px;
@@ -1676,7 +1676,7 @@ select.form-control {
   background: var(--ws-accent);
   border-color: var(--ws-accent);
   color: var(--ws-ink);
-  transform: rotate(45deg);
+  transform: rotate(-45deg);
 }
 .ws-catalog-band {
   background: transparent;
@@ -1872,7 +1872,7 @@ select.form-control {
 .ws-featured-flag {
   position: absolute;
   top: 10px;
-  left: 10px;
+  right: 10px;
   background: var(--ws-grad-accent);
   border: none;
   color: #fff;
@@ -1886,7 +1886,7 @@ select.form-control {
 }
 .ws-card .ws-card-view {
   position: absolute;
-  right: 0.8rem;
+  left: 0.8rem;
   bottom: 0.8rem;
   background: var(--ws-primary);
   border: none;
@@ -2058,7 +2058,7 @@ dialog.ws-drawer[open] .ws-drawer-panel {
 }
 @keyframes ws-slide-in {
   from {
-    transform: translateX(30px);
+    transform: translateX(-30px);
     opacity: 0;
   }
   to {
@@ -2071,7 +2071,7 @@ dialog.ws-drawer[open] .ws-drawer-panel {
   height: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: var(--ws-radius-panel) 0 0 var(--ws-radius-panel);
+  border-radius: 0 var(--ws-radius-panel) var(--ws-radius-panel) 0;
   box-shadow: var(--ws-shadow-lg);
 }
 .ws-drawer-head {
@@ -2244,7 +2244,7 @@ dialog.ws-palette[open] .ws-palette-panel {
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--ws-hairline);
-  padding: 0.3rem 0.6rem 0.3rem 1.1rem;
+  padding: 0.3rem 1.1rem 0.3rem 0.6rem;
 }
 .ws-palette-head input {
   flex: 1;
@@ -2306,10 +2306,10 @@ dialog.ws-palette[open] .ws-palette-panel {
   text-overflow: ellipsis;
 }
 .ws-palette-hit-side {
-  margin-left: auto;
+  margin-right: auto;
   font-size: 0.8rem;
   color: var(--ws-ink-mute);
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 .ws-palette-hit-side em {
@@ -2327,7 +2327,7 @@ dialog.ws-palette[open] .ws-palette-panel {
 #ws-toaster {
   position: fixed;
   bottom: 18px;
-  right: 18px;
+  left: 18px;
   z-index: 2000;
   display: flex;
   flex-direction: column;
@@ -2401,7 +2401,7 @@ footer.web-footer {
 .ws-footer a {
   color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
-  margin-right: 0;
+  margin-left: 0;
   font-weight: 500;
 }
 .ws-footer a:hover {
@@ -2539,4 +2539,4 @@ html {
     transform: none;
   }
 }
-/*# sourceMappingURL=webstore.bundle.SIPLCGJJ.css.map */
+/*# sourceMappingURL=webstore.bundle.IMVUSWRY.css.map */
