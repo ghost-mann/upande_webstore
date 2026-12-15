@@ -169,3 +169,45 @@ class TestCartPageNoBoxTypes(IntegrationTestCase):
 		# the <select> itself, not the (always-present) delegated click handler
 		# that merely names the class it would match
 		self.assertNotIn('webstore-cart-box" data-item', html)
+
+
+class TestQuantityLabel(IntegrationTestCase):
+	"""Mona sells by the stem and asked for the column to say so; other farms
+	sell by the kilo or the box, so the heading is a setting."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		from upande_webstore.tests.utils import make_item_price, make_test_product, set_stock
+
+		setup_webstore_settings()
+		make_test_product("WS-QTYLBL-ITEM")
+		make_item_price("WS-QTYLBL-ITEM", "Standard Selling", 5)
+		set_stock("WS-QTYLBL-ITEM", 50)
+		make_portal_user("qtylabel.user@example.com", "Qtylabel Buyer")
+
+	def setUp(self):
+		frappe.db.set_single_value("Webstore Settings", "quantity_label", "")
+		frappe.clear_cache()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Webstore Settings", "quantity_label", "")
+		frappe.clear_cache()
+
+	def _cart_html(self):
+		from frappe.utils import get_html_for_route
+
+		from upande_webstore.api import cart
+
+		frappe.set_user("qtylabel.user@example.com")
+		cart.add_item("WS-QTYLBL-ITEM", 1)
+		return get_html_for_route("cart")
+
+	def test_blank_label_reads_qty(self):
+		self.assertIn(">Qty</th>", self._cart_html())
+
+	def test_configured_label_heads_the_column(self):
+		frappe.db.set_single_value("Webstore Settings", "quantity_label", "Qty (Stems)")
+		frappe.clear_cache()
+		self.assertIn(">Qty (Stems)</th>", self._cart_html())

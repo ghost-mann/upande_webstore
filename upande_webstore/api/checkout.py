@@ -84,10 +84,14 @@ def place_order(
 	# is system-constructed, so create it under elevated context (ERPNext's
 	# account permission check has no bypass flag for website users).
 	build = _create_sales_order if mode == ORDER else _create_quotation
+	# Built as Administrator, the document would say Administrator created it.
+	# The desk needs to see which portal user placed it.
+	buyer = frappe.session.user
 	with as_administrator():
 		doc = build(
 			cart, customer, settings, price_list, contact_name, address_name,
 			po_reference, notes, shipping_date, dropoff_points, delivery_point,
+			owner=buyer,
 		)
 
 	cart.status = "Ordered"
@@ -221,6 +225,17 @@ def _stamp_webstore(fields, target_doctype):
 	store = current_store()
 	if store:
 		fields["custom_webstore"] = store.name
+
+
+def _record_buyer(doc, owner):
+	"""Make the portal user the document's owner.
+
+	Frappe stamps the session user (here Administrator) as owner on insert and
+	ignores any owner passed in, so it is written straight after."""
+	if not owner or owner == doc.owner:
+		return
+	frappe.db.set_value(doc.doctype, doc.name, "owner", owner, update_modified=False)
+	doc.owner = owner
 
 
 def _store_delivery_point(doc, delivery_point):
@@ -377,7 +392,7 @@ def _has_mixed_boxes(cart):
 def _create_quotation(
 	cart, customer, settings, price_list, contact_name, address_name,
 	po_reference, notes, shipping_date=None, dropoff_points=None,
-	delivery_point=None,
+	delivery_point=None, owner=None,
 ):
 	fields = {
 		"doctype": "Quotation",
@@ -402,6 +417,7 @@ def _create_quotation(
 	quotation.flags.ignore_permissions = True
 	quotation.insert()
 	quotation.submit()
+	_record_buyer(quotation, owner)
 	_store_delivery_point(quotation, delivery_point)
 	return quotation
 
@@ -409,7 +425,7 @@ def _create_quotation(
 def _create_sales_order(
 	cart, customer, settings, price_list, contact_name, address_name,
 	po_reference, notes, shipping_date=None, dropoff_points=None,
-	delivery_point=None,
+	delivery_point=None, owner=None,
 ):
 	"""Left as a draft on purpose: the customer has committed, but the sales
 	team confirms freight and stock before it is submitted."""
@@ -454,6 +470,7 @@ def _create_sales_order(
 	# in and confirm; submitting it still enforces every mandatory field.
 	order.flags.ignore_mandatory = True
 	order.insert()
+	_record_buyer(order, owner)
 	_store_delivery_point(order, delivery_point)
 	return order
 

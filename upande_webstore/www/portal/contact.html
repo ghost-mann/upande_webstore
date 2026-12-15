@@ -1,0 +1,64 @@
+{% extends "templates/webstore_base.html" %}
+{% block title %}{{ _("Contact us") }}{% endblock %}
+{% block page_content %}
+<div class="ws-storefront-band">
+<div class="row justify-content-center"><div class="col-lg-8">
+<div class="ws-panel ws-panel--padded ws-contact">
+	<span class="ws-eyebrow">{{ _("Get in touch") }}</span>
+	<h1 class="ws-pagehead-title">{{ _("Contact us") }}</h1>
+	<p class="text-muted ws-contact-lede">{{ _("Tell us what you need and we'll guide you from there.") }}</p>
+	<form id="webstore-contact-form" novalidate>
+		<div class="ws-contact-grid">
+			<div class="form-group"><label for="contact-first-name">{{ _("First Name") }}</label>
+				<input class="form-control" id="contact-first-name" autocomplete="given-name" required></div>
+			<div class="form-group"><label for="contact-last-name">{{ _("Last Name") }}</label>
+				<input class="form-control" id="contact-last-name" autocomplete="family-name"></div>
+			<div class="form-group"><label for="contact-phone">{{ _("Phone") }}</label>
+				<input type="tel" class="form-control" id="contact-phone" autocomplete="tel"></div>
+			<div class="form-group"><label for="contact-email">{{ _("Email") }}</label>
+				<input type="email" class="form-control" id="contact-email" autocomplete="email" required></div>
+		</div>
+		<div class="form-group"><label for="contact-message">{{ _("Message") }}</label>
+			<textarea class="form-control" id="contact-message" rows="6" maxlength="5000" required></textarea></div>
+		{# people never see this field; a bot that fills it in is ignored #}
+		<div class="ws-contact-trap" aria-hidden="true">
+			<label for="contact-website">Website</label>
+			<input id="contact-website" tabindex="-1" autocomplete="off">
+		</div>
+		<div class="ws-contact-actions">
+			<button type="submit" class="btn btn-primary" id="contact-submit">{{ _("Send message") }}</button>
+		</div>
+		<div id="contact-result" class="alert d-none mt-3" role="status"></div>
+	</form>
+</div>
+</div></div>
+</div>
+<script>
+document.getElementById("webstore-contact-form").addEventListener("submit", async (e) => {
+	e.preventDefault();
+	const form = e.target;
+	const button = document.getElementById("contact-submit");
+	const result = document.getElementById("contact-result");
+	const value = (id) => document.getElementById(id).value;
+	button.disabled = true;
+	try {
+		const reply = await window.webstore.call("upande_webstore.api.contact.send_message", {
+			first_name: value("contact-first-name"),
+			last_name: value("contact-last-name"),
+			phone: value("contact-phone"),
+			email: value("contact-email"),
+			message: value("contact-message"),
+			website: value("contact-website"),
+		});
+		result.className = "alert alert-success mt-3";
+		result.textContent = reply.message;
+		form.reset();
+	} catch (err) {
+		result.className = "alert alert-danger mt-3";
+		result.textContent = err.message;
+	} finally {
+		button.disabled = false;
+	}
+});
+</script>
+{% endblock %}

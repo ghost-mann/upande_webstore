@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-14 20:24:05.858779",
+ "modified": "2026-12-15 03:57:57.948616",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -16,6 +16,7 @@
   "default_territory",
   "quotation_validity_days",
   "stock_display",
+  "quantity_label",
   "notification_emails",
   "warehouses",
   "packing_section",
@@ -138,6 +139,7 @@
   "enable_hero_stats",
   "enable_category_cards",
   "enable_footer",
+  "enable_contact",
   "portal_features_section",
   "enable_portal",
   "enable_dashboard",
@@ -239,6 +241,12 @@
    "label": "Stock Display",
    "options": "In/Out Badge\nExact Quantity\nLow Stock Warning",
    "default": "In/Out Badge"
+  },
+  {
+   "fieldname": "quantity_label",
+   "fieldtype": "Data",
+   "label": "Quantity Column Label",
+   "description": "Heading of the quantity column on the cart, quotations, orders and invoices, e.g. Qty (Stems). Blank shows Qty."
   },
   {
    "fieldname": "notification_emails",
@@ -953,6 +961,13 @@
    "fieldtype": "Check",
    "label": "Footer",
    "default": "1"
+  },
+  {
+   "fieldname": "enable_contact",
+   "fieldtype": "Check",
+   "label": "Contact Form",
+   "default": "0",
+   "description": "A Contact page (/portal/contact) any visitor can write to. Each message becomes a Lead and is emailed to the Sales Notification Emails."
   },
   {
    "fieldname": "portal_features_section",

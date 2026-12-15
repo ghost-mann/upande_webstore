@@ -159,6 +159,7 @@ CUSTOMER_METHODS = (
 	"upande_webstore.api.cart.set_box_type",
 	"upande_webstore.api.cart.update_qty",
 	"upande_webstore.api.checkout.place_order",
+	"upande_webstore.api.contact.send_message",
 	"upande_webstore.api.pricing.set_price_list",
 	"upande_webstore.api.search.search_products",
 	"upande_webstore.api.specs.add_spec",

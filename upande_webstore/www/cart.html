@@ -23,7 +23,7 @@
 		<div class="ws-panel-head"><h3>{{ _("Items") }}</h3><div class="meta">{{ cart["items"] | length }}</div></div>
 		<div style="overflow-x:auto">
 		<table class="table" style="min-width:760px">
-			<thead><tr><th>{{ _("Item") }}</th><th style="width:130px">{{ _("Qty") }}</th>{% if cart.boxes %}<th style="width:240px">{{ _("Box") }}</th>{% endif %}<th class="text-right">{{ _("Rate") }}</th><th class="text-right">{{ _("Amount") }}</th><th></th></tr></thead>
+			<thead><tr><th>{{ _("Item") }}</th><th style="width:130px">{{ webstore_qty_label or _("Qty") }}</th>{% if cart.boxes %}<th style="width:240px">{{ _("Box") }}</th>{% endif %}<th class="text-right">{{ _("Rate") }}</th><th class="text-right">{{ _("Amount") }}</th><th></th></tr></thead>
 			<tbody>
 			{% for row in cart["items"] %}
 			<tr data-cart-row="{{ row.item_code | e }}" data-spec="{{ (row.specification or '') | e }}">
