@@ -1,4 +1,5 @@
 import frappe
+from frappe.utils import flt
 
 from upande_webstore.services.settings import get_settings, get_warehouses
 
@@ -17,10 +18,19 @@ def get_stock_qty(item_code):
 		left = allocation.remaining(item_code)
 		if left is None:
 			return 0.0  # the table is the full list of what sells
-		return max(0.0, min(left, _bin_qty(item_code)))
+		return max(0.0, min(left, _available_qty(item_code)))
 	if item.has_variants:
 		variants = frappe.get_all("Item", filters={"variant_of": item_code}, pluck="name")
-		return max((_bin_qty(v) for v in variants), default=0.0)
+		return max((_available_qty(v) for v in variants), default=0.0)
+	return _available_qty(item_code)
+
+
+def _available_qty(item_code):
+	# an app answering the `webstore_stock_qty` hook says what is really there
+	# to sell (a packhouse: the stems on its shelves); else the warehouses' Bins
+	hooks = frappe.get_hooks("webstore_stock_qty") or []
+	if hooks:
+		return max(0.0, flt(frappe.get_attr(hooks[-1])(item_code)))
 	return _bin_qty(item_code)
 
 
