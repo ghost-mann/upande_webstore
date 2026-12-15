@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-06 13:00:00.000000",
+ "modified": "2026-12-15 03:57:57.948616",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -95,6 +95,12 @@
   "hero_stats",
   "categories_section",
   "categories",
+  "grouping_section",
+  "group_by_crop",
+  "crops",
+  "grouping_column",
+  "group_by_color",
+  "color_field",
   "category_cards_section",
   "category_cards",
   "process_section",
@@ -700,6 +706,41 @@
    "fieldtype": "Table",
    "label": "Categories",
    "options": "Webstore Category"
+  },
+  {
+   "fieldname": "grouping_section",
+   "fieldtype": "Section Break",
+   "label": "Product Grouping"
+  },
+  {
+   "fieldname": "group_by_crop",
+   "fieldtype": "Check",
+   "label": "Group by Crop",
+   "default": "0"
+  },
+  {
+   "fieldname": "crops",
+   "fieldtype": "Table",
+   "label": "Crops",
+   "options": "Webstore Crop",
+   "depends_on": "eval:doc.group_by_crop"
+  },
+  {
+   "fieldname": "grouping_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "group_by_color",
+   "fieldtype": "Check",
+   "label": "Group by Colour",
+   "default": "0"
+  },
+  {
+   "fieldname": "color_field",
+   "fieldtype": "Data",
+   "label": "Item Colour Field",
+   "default": "custom_color",
+   "depends_on": "eval:doc.group_by_color"
   },
   {
    "fieldname": "category_cards_section",

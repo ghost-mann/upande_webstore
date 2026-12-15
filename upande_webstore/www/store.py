@@ -1,6 +1,6 @@
 import frappe
 
-from upande_webstore.services.catalog import get_categories, get_products
+from upande_webstore.services.catalog import get_categories, get_colors, get_crops, get_products
 from upande_webstore.services.store import current_store_or_404
 
 PAGE_LENGTH = 12
@@ -13,20 +13,35 @@ def get_context(context):
 	current_store_or_404()
 	search = frappe.form_dict.get("q") or None
 	category = frappe.form_dict.get("category") or None
+	crop = frappe.form_dict.get("crop") or None
+	color = frappe.form_dict.get("color") or None
 	page = max(frappe.utils.cint(frappe.form_dict.get("page")) or 1, 1)
 	result = get_products(
-		search=search, category=category, start=(page - 1) * PAGE_LENGTH, page_length=PAGE_LENGTH
+		search=search,
+		category=category,
+		crop=crop,
+		color=color,
+		grouped=True,
+		start=(page - 1) * PAGE_LENGTH,
+		page_length=PAGE_LENGTH,
 	)
 	context.products = result["products"]
+	context.groups = result.get("groups")
 	context.total = result["total"]
 	context.page = page
-	context.total_pages = max((result["total"] + PAGE_LENGTH - 1) // PAGE_LENGTH, 1)
+	context.total_pages = (
+		1 if context.groups is not None else max((result["total"] + PAGE_LENGTH - 1) // PAGE_LENGTH, 1)
+	)
 	context.search = search or ""
 	context.category = category or ""
-	context.categories = get_categories()
+	context.crop = crop or ""
+	context.color = color or ""
+	context.categories = get_categories(crop=crop)
+	context.crops = get_crops()
+	context.colors = get_colors(category=category, crop=crop)
 	context.featured = (
 		get_products(featured_only=True, page_length=4)["products"]
-		if not search and not category and page == 1
+		if not search and not category and not crop and not color and page == 1
 		else []
 	)
 	_spec_context(context)
