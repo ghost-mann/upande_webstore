@@ -15,11 +15,6 @@ QUOTATION = "quotation"
 ORDER = "order"
 MODES = (QUOTATION, ORDER)
 
-# Sales Order requires a delivery date. The webstore has no per-item lead times,
-# so it books a nominal week out; the sales team adjusts on confirmation.
-DEFAULT_DELIVERY_DAYS = 7
-
-
 @frappe.whitelist(methods=["POST"])
 @guard("cart")
 def place_order(
@@ -182,11 +177,10 @@ def _assert_repeats_allowed(cart):
 
 
 def _earliest_delivery_date():
-	"""Today plus the farm's lead time, falling back to the shipped default so a
-	site that has never set it behaves as before."""
+	"""Today plus the lead time set in Webstore Settings; blank is the same day."""
 	from upande_webstore.services.settings import get_settings
 
-	lead_days = int(flt(get_settings().get("default_lead_days"))) or DEFAULT_DELIVERY_DAYS
+	lead_days = int(flt(get_settings().get("default_lead_days")))
 	return add_days(nowdate(), lead_days)
 
 

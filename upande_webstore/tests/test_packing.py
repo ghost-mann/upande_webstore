@@ -14,7 +14,7 @@ class TestPackingSettings(IntegrationTestCase):
 		meta = frappe.get_meta("Webstore Settings")
 		self.assertEqual(meta.get_field("enable_box_packing").default, "0")
 		self.assertEqual(meta.get_field("minimum_order_stems").default, "0")
-		self.assertEqual(meta.get_field("default_lead_days").default, "7")
+		self.assertFalse(meta.get_field("default_lead_days").default)
 		self.assertEqual(meta.get_field("default_box_type").fieldtype, "Autocomplete")
 
 	def test_setup_helper_resets_packing_config(self):

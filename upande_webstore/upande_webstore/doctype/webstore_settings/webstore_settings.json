@@ -268,8 +268,7 @@
    "fieldname": "default_lead_days",
    "fieldtype": "Int",
    "label": "Delivery Lead Time (Days)",
-   "default": "7",
-   "description": "Earliest shipping date a buyer may request, and the fallback when none is given."
+   "description": "Earliest shipping date a buyer may request, and the delivery date when none is given."
   },
   {
    "fieldname": "checkout_mode",
