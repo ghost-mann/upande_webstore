@@ -1929,3 +1929,4 @@ html.ws-full {
 	text-decoration: none; cursor: pointer; background: none !important; box-shadow: none !important;
 	&:hover { background: var(--ws-surface, #f4f5f0) !important; text-decoration: none; }
 }
+.ws-nav a.ws-avatar, .ws-nav a.ws-avatar:hover, .ws-nav a.ws-avatar:focus, .ws-nav a.ws-avatar:active { text-decoration: none !important; }
