@@ -1930,3 +1930,8 @@ html.ws-full {
 	&:hover { background: var(--ws-surface, #f4f5f0) !important; text-decoration: none; }
 }
 .ws-nav a.ws-avatar, .ws-nav a.ws-avatar:hover, .ws-nav a.ws-avatar:focus, .ws-nav a.ws-avatar:active { text-decoration: none !important; }
+
+// phones: the products first -- no hero, no category cards, no category list
+@media (max-width: 767.98px) {
+	.ws-storefront-band, .ws-hero2, .ws-cats, .ws-side-cats { display: none !important; }
+}

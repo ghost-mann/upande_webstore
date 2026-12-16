@@ -180,6 +180,7 @@
 				</ul>
 			</div>
 			{% endif %}
+<div class="ws-side-cats">
 			<h6>{{ _("Categories") }}</h6>
 			<ul>
 				<li><a href="{{ store_link(crop=crop, color=color) }}" class="{{ 'active' if not category else '' }}">{{ _("All products") }}<span class="ws-count">{{ total }}</span></a></li>
@@ -187,6 +188,7 @@
 				<li><a href="{{ store_link(crop=crop, color=color, category=c.value) }}" class="{{ 'active' if category == c.value else '' }}">{{ c.label }} <span class="ws-count">{{ c.count }}</span></a></li>
 				{% endfor %}
 			</ul>
+			</div>
 		</div>
 	</div>
 	<div class="col-md-9" data-ws-listing>
