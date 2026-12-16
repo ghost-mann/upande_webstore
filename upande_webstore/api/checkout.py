@@ -6,7 +6,7 @@ from upande_webstore.api.cart import _get_open_cart, _require_login
 from upande_webstore.services import dropoff
 from upande_webstore.services.elevation import as_administrator
 from upande_webstore.services.pricing import get_customer, get_item_price, get_price_list
-from upande_webstore.services.settings import checkout_mode_permits, get_settings
+from upande_webstore.services.settings import checkout_mode_permits, get_settings, orders_submitted
 from upande_webstore.services import allocation
 from upande_webstore.services.stock import get_source_warehouse, get_stock_qty
 from upande_webstore.theme.features import enabled, guard
@@ -85,6 +85,8 @@ def place_order(
 	# Built as Administrator, the document would say Administrator created it.
 	# The desk needs to see which portal user placed it.
 	buyer = frappe.session.user
+	submit_now = mode == ORDER and orders_submitted() and bool(frappe.get_hooks("webstore_submit_order"))
+	frappe.flags.webstore_submits_inline = submit_now
 	with as_administrator():
 		doc = build(
 			cart, customer, settings, price_list, contact_name, address_name,
@@ -99,9 +101,19 @@ def place_order(
 		cart.quotation = doc.name
 	cart.save(ignore_permissions=True)
 
+	# submitted as placed: in this request, so a reason it cannot be is shown to the buyer, not lost in a log
+	not_submitted = None
+	if submit_now:
+		with as_administrator():
+			for path in frappe.get_hooks("webstore_submit_order"):
+				not_submitted = frappe.get_attr(path)(doc.name) or not_submitted
+
 	_notify_sales_team(doc)
 
 	result = {"doctype": doc.doctype, "name": doc.name}
+	if submit_now:
+		result["submitted"] = not not_submitted
+		result["not_submitted"] = not_submitted
 	# legacy key, kept so existing callers keep working
 	result["sales_order" if mode == ORDER else "quotation"] = doc.name
 	return result

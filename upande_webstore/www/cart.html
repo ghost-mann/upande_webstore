@@ -298,9 +298,14 @@ document.addEventListener("click", async (e) => {
 				delivery_point: (document.getElementById("webstore-delivery-point") || {}).value || null,
 			});
 			const ordered = result.doctype === "Sales Order";
-			document.getElementById("webstore-checkout-message").textContent = ordered
-				? "{{ _('Order placed. Our team will confirm it shortly.') }}"
-				: "{{ _('Quotation requested! Our team will review it shortly.') }}";
+			document.getElementById("webstore-checkout-message").textContent = !ordered
+				? "{{ _('Quotation requested! Our team will review it shortly.') }}"
+				: result.submitted === false
+				? "{{ _('Your order is saved but could not be submitted:') }} " + (result.not_submitted || "")
+				: result.submitted
+				? "{{ _('Order submitted.') }}"
+				: "{{ _('Order placed. Our team will confirm it shortly.') }}";
+			if (result.submitted === false) window.webstore.toast(result.not_submitted || "{{ _('The order could not be submitted.') }}", true);
 			const link = document.getElementById("webstore-checkout-link");
 			link.textContent = ordered ? "{{ _('View your orders') }}" : "{{ _('View your quotations') }}";
 			link.href = ordered
