@@ -53,15 +53,7 @@
 	</div>
 </div>
 {%- endif %}
-{%- if webstore_full_width %}
-<style>
-	/* Full Width Storefront: every centred column takes the screen, with a gutter */
-	.ws-navbar .container, .ws-occasion-bar .container, .ws-storefront-band.container, main > .container,
-	.page-content-wrapper .container, footer .container { max-width: 100%; padding-left: clamp(1rem, 3vw, 2.5rem); padding-right: clamp(1rem, 3vw, 2.5rem); }
-	.ws-portal { max-width: 100%; }
-	main:not(.container) .page_content { padding-left: clamp(1rem, 3vw, 2.5rem); padding-right: clamp(1rem, 3vw, 2.5rem); }
-</style>
-{%- endif %}
+<script>document.documentElement.classList.toggle("ws-full", {{ "true" if webstore_full_width else "false" }});</script>
 <nav class="ws-navbar" data-ws-prefix="{{ webstore_prefix }}">
 	<div class="container">
 		<a class="ws-brand" href="{{ webstore_urls.store }}" title="{{ webstore_branding.site_name }}">

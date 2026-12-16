@@ -149,6 +149,7 @@ CUSTOMER_METHODS = (
 	"upload_file",  # claim photos
 	# Storefront
 	"upande_webstore.api.account.add_address",
+	"upande_webstore.api.account.set_full_width",
 	"upande_webstore.api.account.sign_up",
 	"upande_webstore.api.account.update_profile",
 	"upande_webstore.api.cart.add_item",

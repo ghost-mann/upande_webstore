@@ -1835,3 +1835,22 @@ html { scroll-behavior: smooth; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 .ws-skel-page { padding: 1.5rem 0; animation: ws-skel-in .12s ease; }
 @keyframes ws-skel-in { from { opacity: 0; } to { opacity: 1; } }
+
+// Full width (Webstore Settings, or the shopper's own choice on Account): every centred column takes the screen
+html.ws-full {
+	.ws-navbar .container, .ws-occasion-bar .container, .ws-storefront-band.container, main.container, main > .container,
+	.page-content-wrapper .container, .ws-footer .container {
+		max-width: 100%; padding-left: clamp(1rem, 3vw, 2.5rem); padding-right: clamp(1rem, 3vw, 2.5rem);
+	}
+	.ws-portal { max-width: 100%; }
+}
+.ws-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ws-switch { position: relative; width: 44px; height: 24px; flex: none; cursor: pointer;
+	input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+	span { position: absolute; inset: 0; border-radius: 999px; background: var(--ws-hairline, #dde2d6); transition: background .15s; }
+	span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+		box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+	input:checked + span { background: var(--ws-primary, #0b2341); }
+	input:checked + span::after { transform: translateX(20px); }
+	input:focus-visible + span { box-shadow: 0 0 0 3px var(--ws-ring, rgba(11,35,65,.35)); }
+}

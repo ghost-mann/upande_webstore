@@ -81,6 +81,21 @@ def sign_up(email, full_name, phone, company_name=None):
 	return {"message": _("Account created. Check your email to set your password.")}
 
 
+FULL_WIDTH_DEFAULT = "webstore_full_width"
+
+
+@frappe.whitelist(methods=["POST"])
+@guard("portal", "account")
+def set_full_width(on):
+	"""The shopper's own choice of a full-width storefront; Webstore Settings > Full Width Storefront until they
+	make one."""
+	from upande_webstore.api.cart import _require_login
+
+	_require_login()
+	frappe.defaults.set_user_default(FULL_WIDTH_DEFAULT, "1" if frappe.utils.cint(on) else "0")
+	return {"full_width": bool(frappe.utils.cint(on))}
+
+
 @frappe.whitelist(methods=["POST"])
 @guard("portal", "account")
 def update_profile(full_name, phone):

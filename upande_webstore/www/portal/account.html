@@ -19,6 +19,11 @@
 				<input class="form-control" id="profile-phone" value="{{ user_doc.mobile_no or '' }}"></div>
 			<button class="btn btn-primary" id="profile-save">{{ _("Save changes") }}</button>
 		</form>
+		<div class="ws-panel-head" style="margin-top:1.5rem"><h3>{{ _("Display") }}</h3></div>
+		<label class="ws-switch-row" for="pref-full-width">
+			<span>{{ _("Full width") }}</span>
+			<span class="ws-switch"><input type="checkbox" id="pref-full-width"{{ ' checked' if webstore_full_width else '' }}><span></span></span>
+		</label>
 	</div>
 	<div class="ws-panel">
 		<div class="ws-panel-head"><h3>{{ _("Addresses") }}</h3><div class="meta">{{ addresses | length }}</div></div>
@@ -67,6 +72,17 @@
 	</div>
 </div>
 <script>
+document.getElementById("pref-full-width").addEventListener("change", async (e) => {
+	const on = e.target.checked;
+	document.documentElement.classList.toggle("ws-full", on);
+	try {
+		await window.webstore.call("upande_webstore.api.account.set_full_width", { on: on ? 1 : 0 });
+	} catch (err) {
+		e.target.checked = !on;
+		document.documentElement.classList.toggle("ws-full", !on);
+		window.webstore.toast(err.message, true);
+	}
+});
 document.getElementById("profile-save").addEventListener("click", async () => {
 	try {
 		const result = await window.webstore.call("upande_webstore.api.account.update_profile", {

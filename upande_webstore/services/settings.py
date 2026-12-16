@@ -187,9 +187,13 @@ def update_website_context(context):
 	# every store link starts with this ('/webstore' when Serve Under /webstore is on, else '')
 	context.webstore_prefix = url_prefix()
 	# Webstore Settings > Full Width Storefront: pages span the screen, with a gutter
-	context.webstore_full_width = bool(frappe.utils.cint(settings.get("storefront_full_width")))
-	if context.webstore_full_width:
-		context.full_width = 1
+	# a shopper's own choice (Account page) wins over the site's
+	choice = None
+	if frappe.session.user and frappe.session.user != "Guest":
+		choice = frappe.defaults.get_user_default("webstore_full_width")
+	context.webstore_full_width = bool(
+		frappe.utils.cint(choice if choice not in (None, "") else settings.get("storefront_full_width"))
+	)
 	# the page's own path without it, for the navigation's active state
 	context.webstore_page = _unprefixed(
 		frappe.local.request.path if getattr(frappe.local, "request", None) else ""
