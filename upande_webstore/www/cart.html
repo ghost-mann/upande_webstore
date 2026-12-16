@@ -267,6 +267,19 @@ document.addEventListener("change", async (e) => {
 		window.location.reload();
 	} catch (err) { window.webstore.toast(err.message, true); }
 });
+// back on this tab: the basket may have been ordered or changed from another tab or device
+{
+	const shown = document.querySelectorAll("#webstore-cart-wrapper [data-cart-row]").length;
+	const recheck = async () => {
+		if (document.visibilityState !== "visible" || !document.getElementById("webstore-cart-wrapper")) return;
+		if (!document.getElementById("webstore-checkout-done").classList.contains("d-none")) return;
+		try {
+			if ((await window.webstore.call("upande_webstore.api.cart.get_cart_count")) !== shown) window.location.reload();
+		} catch (_) { /* keep the page */ }
+	};
+	document.addEventListener("visibilitychange", recheck);
+	window.addEventListener("focus", recheck);
+}
 document.addEventListener("click", async (e) => {
 	if (e.target.matches(".webstore-cart-remove")) {
 		const row = e.target.closest("[data-cart-row]");
@@ -317,6 +330,11 @@ document.addEventListener("click", async (e) => {
 		} catch (err) {
 			window.webstore.toast(err.message, true);
 			buttons.forEach((b) => (b.disabled = false));
+			// ordered meanwhile from another tab or device: show the basket as it is now
+			try {
+				const now = await window.webstore.call("upande_webstore.api.cart.get_cart");
+				if (!(now && now.items && now.items.length)) window.location.reload();
+			} catch (_) { /* keep the page */ }
 		}
 	}
 });
