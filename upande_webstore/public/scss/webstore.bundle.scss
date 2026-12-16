@@ -1935,3 +1935,6 @@ html.ws-full {
 @media (max-width: 767.98px) {
 	.ws-storefront-band, .ws-hero2, .ws-cats, .ws-side-cats { display: none !important; }
 }
+
+/* the pages hide and show blocks with d-none (no Bootstrap utilities on the storefront) */
+.d-none { display: none !important; }
