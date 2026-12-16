@@ -145,7 +145,7 @@ def portal_page_context(context, route, active):
 	twelve portal pages. Gated before the login redirect, so a disabled page
 	404s for guests rather than bouncing them to a login that leads nowhere.
 	"""
-	from upande_webstore.services.portal_data import get_sidebar_counts
+	from upande_webstore.services.portal_data import get_packing_progress, get_sidebar_counts
 	from upande_webstore.theme.features import require
 
 	require("portal", active)
@@ -156,6 +156,7 @@ def portal_page_context(context, route, active):
 	context.customer = customer
 	context.portal_active = active
 	context.portal_counts = get_sidebar_counts()
+	context.portal_packing = get_packing_progress()
 	context.portal_balance = get_outstanding_balance()
 	context.portal_currency = frappe.get_cached_value(
 		"Company", frappe.defaults.get_global_default("company"), "default_currency"

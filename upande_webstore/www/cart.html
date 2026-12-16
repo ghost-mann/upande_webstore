@@ -104,7 +104,7 @@
 					{% endif %}
 				</div>
 				<div class="form-group">
-					<label>{{ _("Requested shipping date (optional)") }}</label>
+					<label>{{ _("Delivery date") }} <span class="text-danger">*</span></label>
 					<input type="hidden" id="webstore-shipping-date">
 					<div id="webstore-shipping-date-ctl" data-min="{{ earliest_shipping_date }}"></div>
 				</div>
@@ -203,10 +203,22 @@ document.addEventListener("change", async (e) => {
 });
 document.addEventListener("click", async (e) => {
 	if (e.target.matches(".webstore-cart-remove")) {
-		await window.webstore.call("upande_webstore.api.cart.remove_item", { item_code: e.target.dataset.item, specification: specOf(e.target) });
-		window.location.reload();
+		const row = e.target.closest("[data-cart-row]");
+		row?.classList.add("ws-removing");
+		try {
+			await window.webstore.call("upande_webstore.api.cart.remove_item", { item_code: e.target.dataset.item, specification: specOf(e.target) });
+			window.location.reload();
+		} catch (err) {
+			row?.classList.remove("ws-removing");
+			window.webstore.toast(err.message, true);
+		}
 	}
 	if (e.target.id === "webstore-place-order" || e.target.id === "webstore-create-order") {
+		if (e.target.dataset.mode === "order" && !document.getElementById("webstore-shipping-date").value) {
+			window.webstore.toast("{{ _('Choose a delivery date.') }}", true);
+			document.querySelector("#webstore-shipping-date-ctl input")?.focus();
+			return;
+		}
 		const buttons = document.querySelectorAll("#webstore-place-order, #webstore-create-order");
 		buttons.forEach((b) => (b.disabled = true));
 		try {

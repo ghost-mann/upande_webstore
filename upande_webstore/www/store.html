@@ -52,8 +52,10 @@
 				{% if p.has_variants %}
 				<a class="btn btn-sm btn-primary" href="/{{ p.route }}">{{ _("Choose length") }}</a>
 				{% else %}
-				<input type="number" min="{{ p.bunch or 1 }}" step="{{ p.bunch or 1 }}" value="{{ p.bunch or 1 }}" class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Quantity') }}">
-				<button class="btn btn-sm btn-primary" data-webstore-add-to-cart="{{ p.item }}">{{ _("Add to cart") }}</button>
+				{%- set most = (p.stock.qty | int) if p.stock and p.stock.qty is not none else none %}
+				{%- set first = p.bunch if (p.bunch or 1) > 1 else 10 %}
+				<input type="number" min="{{ p.bunch or 1 }}" step="{{ p.bunch or 1 }}" value="{{ [first, most] | min if most else first }}"{% if most %} max="{{ most }}"{% endif %} class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Stems') }}"{% if p.stock and not p.stock.in_stock %} disabled{% endif %}>
+				<button class="btn btn-sm btn-primary" data-webstore-add-to-cart="{{ p.item }}"{% if p.stock and not p.stock.in_stock %} disabled aria-disabled="true"{% endif %}>{{ _("Add to cart") }}</button>
 				{% endif %}
 			</div>
 			{% endif %}
@@ -166,23 +168,17 @@
 			<form method="get" action="/store" class="ws-search">
 				<input type="text" name="q" value="{{ search }}" placeholder="{{ _('Search products…') }}" aria-label="{{ _('Search products') }}">
 			</form>
-			{% if crops %}
-			<h6>{{ _("Crop") }}</h6>
-			<ul>
-				<li><a href="{{ store_link(color=color) }}" class="{{ 'active' if not crop else '' }}">{{ _("All") }}</a></li>
-				{% for c in crops %}
-				<li><a href="{{ store_link(crop=c.value, color=color) }}" class="{{ 'active' if crop == c.value else '' }}">{{ c.label }} <span class="ws-count">{{ c.count }}</span></a></li>
-				{% endfor %}
-			</ul>
-			{% endif %}
 			{% if colors %}
+			{% set chosen = (color or "").split(",") | map("trim") | select | list %}
 			<h6>{{ _("Colour") }}</h6>
-			<ul>
-				<li><a href="{{ store_link(crop=crop, category=category) }}" class="{{ 'active' if not color else '' }}">{{ _("All colours") }}</a></li>
-				{% for c in colors %}
-				<li><a href="{{ store_link(crop=crop, color=c.value, category=category) }}" class="{{ 'active' if color == c.value else '' }}">{{ c.label }} <span class="ws-count">{{ c.count }}</span></a></li>
-				{% endfor %}
-			</ul>
+			<div class="ws-color-pick">
+				{% if chosen %}<div class="ws-color-chips">{% for c in colors if c.value in chosen %}<button type="button" class="ws-color-chip" data-ws-color-drop="{{ c.value }}"><span class="ws-swatch" data-swatch="{{ c.label }}"></span>{{ c.label }}<span aria-hidden="true">✕</span></button>{% endfor %}</div>{% endif %}
+				<input type="search" data-ws-color autocomplete="off" placeholder="{{ _('All colours') if not chosen else _('Add a colour') }}" aria-label="{{ _('Colour') }}" aria-expanded="false" role="combobox">
+				<ul class="ws-color-menu" role="listbox" aria-multiselectable="true" hidden>
+					<li role="option" data-value="" data-label="" class="{{ 'active' if not chosen else '' }}"><span class="ws-swatch ws-swatch-all"></span><span class="ws-color-name">{{ _("All colours") }}</span></li>
+					{% for c in colors %}<li role="option" data-value="{{ c.value }}" data-label="{{ c.label }}" aria-selected="{{ 'true' if c.value in chosen else 'false' }}" class="{{ 'active' if c.value in chosen else '' }}"><span class="ws-check" aria-hidden="true"></span><span class="ws-swatch" data-swatch="{{ c.label }}"></span><span class="ws-color-name">{{ c.label }}</span><span class="ws-count">{{ c.count }}</span></li>{% endfor %}
+				</ul>
+			</div>
 			{% endif %}
 			<h6>{{ _("Categories") }}</h6>
 			<ul>
@@ -193,7 +189,7 @@
 			</ul>
 		</div>
 	</div>
-	<div class="col-md-9">
+	<div class="col-md-9" data-ws-listing>
 		{% if spec_count %}
 		<div class="ws-view-switch" role="tablist" style="display:flex;gap:.5rem;margin-bottom:1rem">
 			<a role="tab" class="btn btn-sm {{ 'btn-primary' if view != 'specs' else 'btn-light' }}" href="{{ webstore_urls.store }}" aria-selected="{{ 'true' if view != 'specs' else 'false' }}">{{ _("All products") }}</a>
@@ -234,6 +230,185 @@
 	</div>
 </div>
 </div>
+<script>
+// Filters, colour, pagination and the category cards swap the catalogue in place: the page is not reloaded.
+(() => {
+	const band = () => document.getElementById("catalog");
+	const onStore = (url) => url.origin === location.origin && url.pathname === location.pathname;
+	const markCards = () => {
+		const now = new URL(location.href).searchParams.get("category") || "";
+		document.querySelectorAll(".ws-catcard").forEach((card) => {
+			const cat = new URL(card.href, location.href).searchParams.get("category") || "";
+			card.classList.toggle("active", !!now && cat === now);
+		});
+	};
+	let pending = null;
+	// while the products load, their column shows skeleton cards; the filters stay as they are
+	const skeleton = (listing) => {
+		const n = Math.min(Math.max(listing.querySelectorAll(".ws-card").length, 3), 9);
+		const card = '<div class="col-md-4 mb-4"><div class="ws-skel-card"><div class="ws-skel ws-skel-img"></div>'
+			+ '<div class="ws-skel ws-skel-line"></div><div class="ws-skel ws-skel-line short"></div></div></div>';
+		listing.innerHTML = '<div class="ws-skel ws-skel-head"></div><div class="row">' + card.repeat(n) + "</div>";
+	};
+	const swap = async (href, push = true) => {
+		const current = band();
+		const listing = current && current.querySelector("[data-ws-listing]");
+		if (!listing) return (location.href = href);
+		const ticket = (pending = {});
+		if (push) history.pushState({ ws: 1 }, "", href);
+		const top = current.getBoundingClientRect().top;
+		if (top < 0) current.scrollIntoView({ behavior: "smooth", block: "start" });
+		skeleton(listing);
+		try {
+			const res = await fetch(href, { credentials: "same-origin", headers: { Accept: "text/html" } });
+			const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+			if (ticket !== pending) return;
+			const nextListing = doc.querySelector("#catalog [data-ws-listing]");
+			if (!nextListing) return (location.href = href);
+			listing.replaceWith(nextListing);
+			// the filter lists follow the new results; the colour field keeps what is being typed
+			const side = current.querySelector(".ws-side");
+			const nextSide = doc.querySelector("#catalog .ws-side");
+			if (side && nextSide && !side.contains(document.activeElement)) side.replaceWith(nextSide);
+			else if (side && nextSide) {
+				// typing or picking colours: the chips follow, the field and its open menu stay
+				const chips = side.querySelector(".ws-color-chips");
+				const nextChips = nextSide.querySelector(".ws-color-chips");
+				if (chips && nextChips) chips.replaceWith(nextChips);
+				else if (chips) chips.remove();
+				else if (nextChips) side.querySelector("[data-ws-color]")?.before(nextChips);
+			}
+			paint(document);
+			markCards();
+		} catch (err) {
+			location.href = href;
+		}
+	};
+	const withParam = (key, value) => {
+		const url = new URL(location.href);
+		url.searchParams.delete("page");
+		if (value) url.searchParams.set(key, value);
+		else url.searchParams.delete(key);
+		return url.href;
+	};
+	document.addEventListener("click", (e) => {
+		const a = e.target.closest(".ws-side a, .pagination a, .ws-view-switch a, .ws-catcard, #catalog a[href*='store']");
+		if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+		const url = new URL(a.href, location.href);
+		if (!onStore(url)) return;
+		e.preventDefault();
+		// the tapped filter shows as chosen at once, before its products arrive
+		const list = a.closest(".ws-side ul");
+		if (list) {
+			list.querySelectorAll("a.active").forEach((x) => x.classList.remove("active"));
+			a.classList.add("active");
+		}
+		// the card already chosen: tap again for every product
+		if (a.classList.contains("ws-catcard") && a.classList.contains("active")) return swap(withParam("category", ""));
+		if (a.classList.contains("ws-catcard")) {
+			const target = new URL(location.href);
+			target.searchParams.delete("page");
+			target.searchParams.set("category", url.searchParams.get("category") || "");
+			return swap(target.href);
+		}
+		swap(url.href);
+	});
+	document.addEventListener("submit", (e) => {
+		const form = e.target.closest(".ws-search");
+		if (!form) return;
+		e.preventDefault();
+		swap(withParam("q", (form.querySelector("[name=q]").value || "").trim()));
+	});
+	// colour: a searchable list with each colour's swatch
+	const named = { cerise: "#de3163", cream: "#f3e9c6", lilac: "#c8a2c8", "hot pink": "#ff69b4", peach: "#ffcba4",
+		salmon: "#fa8072", burgundy: "#800020", champagne: "#f7e7ce", mauve: "#e0b0ff", fuchsia: "#c2187a", bicolour:
+		"linear-gradient(135deg,#e53935 50%,#fdd835 50%)", bicolor: "linear-gradient(135deg,#e53935 50%,#fdd835 50%)" };
+	const paint = (root) => root.querySelectorAll("[data-swatch]").forEach((el) => {
+		const name = el.dataset.swatch.trim().toLowerCase();
+		const css = named[name] || (CSS.supports("color", name.replace(/\s+/g, "")) ? name.replace(/\s+/g, "") : null);
+		el.style.background = css || "repeating-linear-gradient(45deg,#ddd 0 4px,#f4f4f4 4px 8px)";
+	});
+	const menuOf = (input) => input.parentElement.querySelector(".ws-color-menu");
+	const open = (input, show) => {
+		const menu = menuOf(input);
+		if (!menu) return;
+		menu.hidden = !show;
+		input.setAttribute("aria-expanded", show ? "true" : "false");
+		if (show) paint(menu);
+	};
+	const filter = (input) => {
+		const q = input.value.trim().toLowerCase();
+		menuOf(input).querySelectorAll("li").forEach((li) => {
+			li.hidden = !!q && !!li.dataset.value && !li.dataset.label.toLowerCase().includes(q);
+		});
+	};
+	const chosen = () => (new URL(location.href).searchParams.get("color") || "").split(",").map((c) => c.trim()).filter(Boolean);
+	// a colour toggles in and out of the chosen ones; "All colours" clears them. The menu stays open to pick more.
+	const choose = (input, li) => {
+		let picked = chosen();
+		const value = li.dataset.value;
+		if (!value) picked = [];
+		else if (picked.includes(value)) picked = picked.filter((c) => c !== value);
+		else picked.push(value);
+		input.value = "";
+		const menu = menuOf(input);
+		menu.querySelectorAll("li").forEach((x) => {
+			const on = x.dataset.value ? picked.includes(x.dataset.value) : !picked.length;
+			x.classList.toggle("active", on);
+			if (x.dataset.value) x.setAttribute("aria-selected", on ? "true" : "false");
+			x.hidden = false;
+		});
+		input.placeholder = picked.length ? "{{ _('Add a colour') }}" : "{{ _('All colours') }}";
+		if (!value) open(input, false);
+		swap(withParam("color", picked.join(",")));
+	};
+	document.addEventListener("click", (e) => {
+		const chip = e.target.closest("[data-ws-color-drop]");
+		if (!chip) return;
+		swap(withParam("color", chosen().filter((c) => c !== chip.dataset.wsColorDrop).join(",")));
+	});
+	document.addEventListener("focusin", (e) => {
+		const input = e.target.closest("[data-ws-color]");
+		if (input) { filter(input); open(input, true); }
+	});
+	document.addEventListener("input", (e) => {
+		const input = e.target.closest("[data-ws-color]");
+		if (!input) return;
+		filter(input);
+		open(input, true);
+	});
+	document.addEventListener("mousedown", (e) => {
+		const li = e.target.closest(".ws-color-menu li");
+		if (li) { e.preventDefault(); return choose(li.closest(".ws-color-pick").querySelector("[data-ws-color]"), li); }
+		document.querySelectorAll("[data-ws-color]").forEach((input) => {
+			if (!input.parentElement.contains(e.target)) open(input, false);
+		});
+	});
+	document.addEventListener("keydown", (e) => {
+		const input = e.target.closest("[data-ws-color]");
+		if (!input) return;
+		const items = [...menuOf(input).querySelectorAll("li:not([hidden])")];
+		let at = items.findIndex((li) => li.classList.contains("hover"));
+		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+			e.preventDefault();
+			open(input, true);
+			items.forEach((li) => li.classList.remove("hover"));
+			at = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+			items[at]?.classList.add("hover");
+			items[at]?.scrollIntoView({ block: "nearest" });
+		} else if (e.key === "Enter") {
+			e.preventDefault();
+			const pick = items[at >= 0 ? at : items.length > 1 && input.value.trim() ? 1 : -1];
+			if (pick) choose(input, pick);
+		} else if (e.key === "Escape") {
+			open(input, false);
+		}
+	});
+	paint(document);
+	window.addEventListener("popstate", () => swap(location.href, false));
+	markCards();
+})();
+</script>
 {% if view == "specs" %}
 <script>
 document.addEventListener("click", async (e) => {

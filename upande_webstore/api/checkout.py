@@ -53,6 +53,9 @@ def place_order(
 	allocation.lock_and_check((row.item_code, row.qty) for row in cart.items)
 	_assert_packable(cart)
 	_assert_repeats_allowed(cart)
+	# an order is packed and trucked for its delivery date: the buyer must choose one
+	if mode == ORDER and not shipping_date:
+		frappe.throw(_("Choose a delivery date."), frappe.ValidationError)
 	_assert_shipping_date(shipping_date)
 
 	settings = get_settings()
@@ -456,6 +459,11 @@ def _create_sales_order(
 		),
 	}
 	_stamp_webstore(fields, "Sales Order")
+	# the farm's own app may add it to an order the customer already has (same delivery date)
+	for path in frappe.get_hooks("webstore_merge_order"):
+		merged = frappe.get_attr(path)(fields)
+		if merged:
+			return merged
 	order = frappe.get_doc(fields)
 	order.flags.ignore_permissions = True
 	# Other apps make freight fields mandatory on Sales Order (upande_packhouse:

@@ -1,5 +1,5 @@
 app_name = "upande_webstore"
-app_title = "Upande Webstore"
+app_title = "Webstore"
 app_publisher = "Upande"
 app_description = "E-commerce webstore and customer portal for ERPNext v16"
 app_email = "james@upande.com"
@@ -15,7 +15,7 @@ add_to_apps_screen = [
 	{
 		"name": "upande_webstore",
 		"logo": "/assets/upande_webstore/images/upande-logo.png",
-		"title": "Upande Webstore",
+		"title": "Webstore",
 		# /desk, not /app: this is the route the deployed sites serve the desk on
 		# (e.g. https://mona-flowers.upande.com/desk/upande-webstore), and it is
 		# where ERPNext's own apps-screen entry points too

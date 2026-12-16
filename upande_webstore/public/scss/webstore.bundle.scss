@@ -146,6 +146,99 @@ body {
 	flex-direction: column;
 	min-height: 100vh;
 }
+/* Frappe's base sets html, body to 100% high: the body then ends at the first screen and the sticky navbar
+   scrolls away with it */
+html, body { height: auto; }
+@keyframes ws-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.ws-skel {
+	border-radius: 10px;
+	background: linear-gradient(90deg, var(--ws-hairline) 25%, var(--ws-bg) 50%, var(--ws-hairline) 75%);
+	background-size: 200% 100%;
+	animation: ws-shimmer 1.2s ease-in-out infinite;
+}
+.ws-skel-head { height: 1.6rem; width: 40%; margin-bottom: 1.25rem; }
+.ws-skel-card {
+	border: 1px solid var(--ws-hairline);
+	border-radius: var(--ws-radius-card);
+	padding: .75rem;
+	background: var(--ws-card);
+}
+.ws-skel-img { height: 190px; margin-bottom: .9rem; }
+.ws-skel-line { height: .9rem; margin-bottom: .55rem; }
+.ws-skel-line.short { width: 55%; }
+.ws-catcard.active { outline: 3px solid var(--ws-accent, #6b8e23); outline-offset: 3px; }
+.ws-color-pick { position: relative; }
+.ws-color-menu {
+	position: absolute;
+	z-index: 20;
+	top: calc(100% - .5rem);
+	left: 0;
+	right: 0;
+	max-height: 18rem;
+	overflow-y: auto;
+	margin: 0;
+	padding: .35rem;
+	list-style: none;
+	background: var(--ws-card);
+	border: 1px solid var(--ws-hairline);
+	border-radius: 14px;
+	box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+}
+.ws-color-menu li {
+	display: flex;
+	align-items: center;
+	gap: .6rem;
+	padding: .45rem .6rem;
+	border-radius: 9px;
+	cursor: pointer;
+	font-size: .85rem;
+}
+.ws-color-menu li:hover, .ws-color-menu li.hover { background: var(--ws-bg); }
+.ws-color-menu li.active { font-weight: 600; }
+.ws-color-menu .ws-color-name { flex: 1; }
+.ws-check {
+	width: 15px;
+	height: 15px;
+	border-radius: 4px;
+	border: 1.5px solid var(--ws-hairline);
+	flex-shrink: 0;
+}
+.ws-color-menu li.active .ws-check {
+	background: var(--ws-ink-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center / 11px no-repeat;
+	border-color: var(--ws-ink-3);
+}
+.ws-color-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.ws-color-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	border: 1px solid var(--ws-hairline);
+	background: var(--ws-card);
+	border-radius: 999px;
+	padding: .2rem .55rem .2rem .3rem;
+	font-size: .78rem;
+	cursor: pointer;
+}
+.ws-color-chip .ws-swatch { width: 13px; height: 13px; }
+.ws-color-chip:hover { border-color: var(--ws-ink-3); }
+.ws-swatch {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+}
+.ws-swatch-all { background: conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935); }
+.ws-color-pick input {
+	width: 100%;
+	border: 1px solid var(--ws-hairline);
+	border-radius: 999px;
+	padding: .45rem .9rem;
+	font-size: .85rem;
+	background: var(--ws-card);
+	margin-bottom: .75rem;
+}
+.ws-drawer-line.ws-removing, [data-cart-row].ws-removing { opacity: .35; pointer-events: none; }
 body > .page-content-wrapper { flex: 1 0 auto; width: 100%; }
 body > * { flex-shrink: 0; }
 h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
@@ -313,6 +406,32 @@ a:hover { color: var(--ws-ink-4); }
 .ws-nav > a.ws-avatar:hover {
 	color: var(--ws-on-accent) !important;
 }
+/* the nav's link hover paints a pale background: the avatar keeps its own, so its white initial stays readable */
+.ws-nav > a.ws-avatar:hover,
+.ws-nav > a.ws-avatar:focus,
+.ws-nav > a.ws-member-btn:hover,
+.ws-nav > a.ws-member-btn:focus {
+	background: var(--ws-grad-cta) !important;
+	box-shadow: 0 4px 14px rgba(10, 10, 10, 0.22);
+}
+/* out of stock: the card's basket controls greyed out */
+.ws-card-cart .btn:disabled,
+.ws-card-cart .btn[aria-disabled="true"] {
+	background: var(--ws-hairline) !important;
+	border-color: var(--ws-hairline) !important;
+	color: var(--ws-ink-3) !important;
+	opacity: 1;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+.ws-card-cart input:disabled { opacity: .5; cursor: not-allowed; }
+.ws-pack-day { margin-bottom: .75rem; }
+.ws-pack-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.ws-pack-head small { color: var(--ws-ink-3); }
+.ws-pack-head b { font-size: .85rem; color: var(--ws-ink); }
+.ws-pack-bar { height: 6px; border-radius: 999px; background: var(--ws-hairline); overflow: hidden; margin: .3rem 0 .2rem; }
+.ws-pack-bar span { display: block; height: 100%; border-radius: 999px; background: var(--ws-grad-cta); transition: width .3s; }
+.ws-pack-stems { color: var(--ws-ink-3); font-size: .72rem; }
 .ws-avatar {
 	width: 32px;
 	height: 32px;
@@ -1142,8 +1261,9 @@ select.form-control { border-radius: 999px; }
 	width: 32px;
 	height: 32px;
 	border-radius: 50%;
-	background: rgba(255, 255, 255, 0.14);
-	border: 1px solid rgba(255, 255, 255, 0.35);
+	/* dark enough to read on a light photo */
+	background: rgba(0, 0, 0, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.55);
 	backdrop-filter: blur(4px);
 	color: #fff;
 	display: flex;
@@ -1152,7 +1272,8 @@ select.form-control { border-radius: 999px; }
 	font-size: 0.9rem;
 	transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
 }
-.ws-catcard:hover .ws-catcard-arrow { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-ink); transform: rotate(45deg); }
+.ws-catcard:hover .ws-catcard-arrow,
+.ws-catcard.active .ws-catcard-arrow { background: var(--ws-accent); border-color: #fff; color: #fff; transform: rotate(45deg); }
 
 /* ---------- catalog ---------- */
 .ws-catalog-band { background: transparent; border: none; padding: 2.6rem 0 3rem; margin-top: 1rem; }

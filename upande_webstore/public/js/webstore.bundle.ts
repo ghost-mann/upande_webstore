@@ -179,8 +179,9 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 	async function addToCart(itemCode: string, qty?: number): Promise<void> {
 		if (isGuest()) return toLogin();
 		try {
-			await call("upande_webstore.api.cart.add_item", qty ? { item_code: itemCode, qty } : { item_code: itemCode });
-			toast("Added to basket");
+			const cart = await call<{ capped?: { added: number; in_basket: number } }>(
+				"upande_webstore.api.cart.add_item", qty ? { item_code: itemCode, qty } : { item_code: itemCode });
+			toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
 			refreshCartBadge();
 			if (drawer()?.open) openCart();
 		} catch (e) { toast((e as Error).message, true); }
@@ -258,13 +259,18 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			const line = remove.closest<HTMLElement>(".ws-drawer-line");
 			const item = line?.getAttribute("data-item");
 			if (item) {
+				// gone from the basket at once; the server's basket replaces it when it answers
+				line?.classList.add("ws-removing");
 				try {
 					renderCart(await call<Cart>("upande_webstore.api.cart.remove_item", {
 						item_code: item,
 						specification: line?.getAttribute("data-spec") || null,
 					}));
 					refreshCartBadge();
-				} catch (e) { toast((e as Error).message, true); }
+				} catch (e) {
+					line?.classList.remove("ws-removing");
+					toast((e as Error).message, true);
+				}
 			}
 			return;
 		}

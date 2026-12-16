@@ -51,6 +51,21 @@
 			<div class="ws-side-stat"><small>{{ _("Orders in progress") }}</small><b>{{ portal_counts.orders_in_progress }}</b></div>
 		</div>
 		{% endif %}
+		{% if portal_packing %}
+		<div class="ws-side-section">
+			<div class="ws-side-label">{{ _("Packing") }}</div>
+			{% for d in portal_packing %}
+			<div class="ws-pack-day">
+				<div class="ws-pack-head">
+					<small>{{ frappe.utils.formatdate(d.delivery_date, "EEE d MMM") }} · {{ d.orders }} {{ _("order") if d.orders == 1 else _("orders") }}</small>
+					<b>{{ d.pct }}%</b>
+				</div>
+				<div class="ws-pack-bar" role="progressbar" aria-valuenow="{{ d.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ d.pct }}%"></span></div>
+				<small class="ws-pack-stems">{{ "{:,}".format(d.packed) }} / {{ "{:,}".format(d.ordered) }} {{ _("stems packed") }}</small>
+			</div>
+			{% endfor %}
+		</div>
+		{% endif %}
 		<div class="ws-side-section ws-side-user">
 			<span class="ws-avatar">{{ (customer or "C")[0] | upper }}</span>
 			<div class="ws-side-user-info">

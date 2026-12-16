@@ -68,7 +68,10 @@
 			{% if webstore_features.wishlist %}
 			<a href="{{ webstore_urls.wishlist }}" class="{{ 'active' if pathname and pathname.startswith('wishlist') else '' }}">{{ _("Wishlist") }}</a>
 			{% endif %}
+			{#- Log out lives on the Account page; only a store without that page keeps it here #}
+			{% if not (webstore_features.portal and webstore_features.account) %}
 			<a href="#" data-webstore-logout>{{ _("Log out") }}</a>
+			{% endif %}
 			{% if webstore_features.cart %}
 			<a href="{{ webstore_urls.cart }}" class="ws-cart-link" data-ws-cart-drawer>{{ _("Basket") }}<span id="webstore-cart-badge"></span></a>
 			{% endif %}

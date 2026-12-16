@@ -1,8 +1,7 @@
 import frappe
 
 from upande_webstore.services.bunches import stems_per_bunch
-
-from upande_webstore.services.pricing import get_item_price, get_variant_price_range
+from upande_webstore.services.pricing import get_listing_price, get_variant_price_range
 from upande_webstore.services.stock import get_stock_info
 
 
@@ -141,7 +140,7 @@ def get_products(
 		# the listing has none of its own
 		if not product.get("image"):
 			product["image"] = item_fields.get("image")
-		product["price"] = None if has_variants else get_item_price(product["item"])
+		product["price"] = None if has_variants else get_listing_price(product["item"])
 		# a template has no price of its own; show the range across its variants
 		product["price_range"] = (
 			get_variant_price_range(product["item"]) if has_variants else None
@@ -161,13 +160,15 @@ def _catalogue_filters(category=None, crop=None, color=None):
 
 	filters = _apply_store_filter({"published": 1})
 	allowed = grouping.categories_for(crop)
+	# a category is its item group and every group under it: Spray Roses takes Spray Roses - Garden too
+	within = grouping.subtree(category) if category else None
 	if allowed is not None:
 		if category:
-			filters["category"] = category if category in allowed else ""
+			filters["category"] = ["in", [c for c in within if c in allowed] or [""]]
 		else:
 			filters["category"] = ["in", allowed or [""]]
 	elif category:
-		filters["category"] = category
+		filters["category"] = ["in", within]
 	if color and grouping.config().by_color:
 		filters["item"] = ["in", grouping.items_of_color(color) or [""]]
 	return filters

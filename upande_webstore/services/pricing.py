@@ -117,7 +117,20 @@ def resolve_guest_price_list(settings=None):
 	return default_row.price_list
 
 
+def _hooked(name, *args):
+	"""The first answer the farm's own app gives through hook `name`, else None."""
+	for path in frappe.get_hooks(name):
+		value = frappe.get_attr(path)(*args)
+		if value is not None:
+			return value
+	return None
+
+
 def get_price_list(user=None):
+	# the farm's own app may sell every customer on one list (a local market's)
+	hooked = _hooked("webstore_price_list", user)
+	if hooked:
+		return hooked
 	customer = get_customer(user)
 	if customer:
 		price_list = frappe.db.get_value("Customer", customer, "default_price_list")
@@ -209,6 +222,15 @@ def get_item_price(item_code, qty=1, user=None, length=None):
 	settings = get_settings()
 	customer = get_customer(user)
 	price_list = get_price_list(user)
+	# the farm's own app may price every stem the same (a local market's flat price)
+	flat = _hooked("webstore_item_price", item_code, qty, length)
+	if flat is not None:
+		return {
+			"rate": float(flat),
+			"currency": frappe.db.get_value("Price List", price_list, "currency"),
+			"price_list": price_list,
+			"is_customer_price": False,
+		}
 	is_customer_price = bool(
 		customer and frappe.db.get_value("Customer", customer, "default_price_list") == price_list
 	)
@@ -262,6 +284,24 @@ def get_item_price(item_code, qty=1, user=None, length=None):
 		"price_list": price_list,
 		"is_customer_price": is_customer_price,
 	}
+
+
+#: How long a catalogue card's price is reused (seconds). Listing only: the basket and checkout price afresh.
+LISTING_PRICE_TTL = 120
+
+
+def get_listing_price(item_code, user=None):
+	"""get_item_price for a catalogue card, reused for LISTING_PRICE_TTL per price list and customer: pricing
+	every card through ERPNext took most of the store page's time."""
+	key = "ws_listing_price|{0}|{1}|{2}|{3}".format(
+		get_price_list(user) or "", get_customer(user) or "", item_code, frappe.utils.nowdate()
+	)
+	hit = frappe.cache.get_value(key)
+	if hit is not None:
+		return hit
+	price = get_item_price(item_code, user=user)
+	frappe.cache.set_value(key, price, expires_in_sec=LISTING_PRICE_TTL)
+	return price
 
 
 def get_variant_price_range(template_item, user=None):
