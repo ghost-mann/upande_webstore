@@ -51,6 +51,9 @@ def get_context(context):
 	from upande_webstore.api.checkout import _earliest_delivery_date
 
 	context.earliest_shipping_date = str(_earliest_delivery_date())
+	from upande_webstore.api.checkout import _latest_delivery_date
+
+	context.latest_shipping_date = _latest_delivery_date() or ""
 	cart = _get_open_cart()
 	if cart:
 		before = _snapshot(cart)

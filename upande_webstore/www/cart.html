@@ -106,7 +106,7 @@
 				<div class="form-group">
 					<label>{{ _("Delivery date") }} <span class="text-danger">*</span></label>
 					<input type="hidden" id="webstore-shipping-date">
-					<div id="webstore-shipping-date-ctl" data-min="{{ earliest_shipping_date }}"></div>
+					<div id="webstore-shipping-date-ctl" data-min="{{ earliest_shipping_date }}" data-max="{{ latest_shipping_date }}"></div>
 				</div>
 				<div class="form-group"><label>{{ _("Your PO reference (optional)") }}</label>
 					<input type="text" class="form-control" id="webstore-po"></div>
@@ -172,6 +172,12 @@
 		if (min && ctl.datepicker) {
 			const p = min.split("-");
 			ctl.datepicker.update({ minDate: new Date(+p[0], +p[1] - 1, +p[2]) });
+		}
+		// no delivery after the last day the stock is still fresh
+		const max = wrap.dataset.max;
+		if (max && ctl.datepicker) {
+			const p = max.split("-");
+			ctl.datepicker.update({ maxDate: new Date(+p[0], +p[1] - 1, +p[2]) });
 		}
 		ctl.$input.on("change", () => { input.value = ctl.get_value() || ""; });
 	};

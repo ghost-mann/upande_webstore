@@ -187,6 +187,15 @@ def _earliest_delivery_date():
 	return add_days(nowdate(), lead_days)
 
 
+def _latest_delivery_date():
+	"""The last delivery date the farm's app allows (`webstore_last_delivery_date` hook: the last day its stock is
+	still fresh), or None for no limit."""
+	for path in frappe.get_hooks("webstore_last_delivery_date") or []:
+		latest = frappe.get_attr(path)()
+		return str(getdate(latest)) if latest else str(getdate(_earliest_delivery_date()))
+	return None
+
+
 def _assert_shipping_date(shipping_date):
 	"""Reject a requested date the farm cannot ship.
 
@@ -201,6 +210,13 @@ def _assert_shipping_date(shipping_date):
 	if not shipping_date:
 		return
 	earliest = _earliest_delivery_date()
+	latest = _latest_delivery_date()
+	if latest and getdate(shipping_date) > getdate(latest):
+		frappe.throw(
+			_("Delivery must be on or before {0}: stock is not kept fresh longer.").format(
+				frappe.format(latest, "Date")
+			)
+		)
 	if getdate(shipping_date) < getdate(earliest):
 		frappe.throw(
 			_("The earliest shipping date we can accept is {0}.").format(
