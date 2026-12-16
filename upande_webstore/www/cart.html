@@ -63,7 +63,7 @@
 			{% if group.pack_rate or group.specification %}
 			<div class="text-muted" style="font-size:.8rem">
 				{% if group.specification %}{{ group.spec_name | e }} ({{ group.box_name | e }}){% else %}{{ group.box_name | e }}{% endif %}: {{ group.stems | int }} {{ _("stems") }} —
-				{% if not group.pack_rate %}{{ _("box count confirmed by the packhouse") }}{% elif group.is_full %}{{ group.boxes }} {{ _("box, full") if group.boxes == 1 else _("boxes, all full") }}{% else %}{{ _("does not fill whole boxes") }}{% endif %}
+				{% if not group.pack_rate %}{{ _("box count confirmed by the packhouse") }}{% elif group.is_full %}{{ group.boxes }} {{ _("box, full") if group.boxes == 1 else _("boxes, all full") }}{% else %}{{ group.boxes_needed }} {{ _("box") if group.boxes_needed == 1 else _("boxes") }}, {{ _("the last one part full") if group.boxes else _("part full") }}{% endif %}
 			</div>
 			{% endif %}
 			{% endfor %}
@@ -121,7 +121,7 @@
 						{% if group.pack_rate or group.specification %}
 						<tr>
 							<td>{% if group.specification %}{{ group.spec_name | e }}<br><small class="text-muted">{{ group.box_name | e }}</small>{% else %}{{ group.box_name | e }}<br><small class="text-muted">{{ group.pack_rate }} {{ _("stems per box") }}</small>{% endif %}</td>
-							<td class="text-right">{% if not group.pack_rate %}{{ group.stems | int }} {{ _("stems") }}<br><small class="text-muted">{{ _("packhouse confirms") }}</small>{% elif group.is_full %}<b>{{ group.boxes }}</b> {{ _("box") if group.boxes == 1 else _("boxes") }}{% else %}<span class="text-danger">{{ _("not whole boxes") }}</span>{% endif %}</td>
+							<td class="text-right">{% if not group.pack_rate %}{{ group.stems | int }} {{ _("stems") }}<br><small class="text-muted">{{ _("packhouse confirms") }}</small>{% else %}<b>{{ group.boxes_needed }}</b> {{ _("box") if group.boxes_needed == 1 else _("boxes") }}{% if not group.is_full %}<br><small class="text-muted">{{ _("last one part full") if group.boxes else _("part full") }}</small>{% endif %}{% endif %}</td>
 						</tr>
 						{% endif %}
 						{% endfor %}

@@ -349,10 +349,9 @@ def box_record(box):
 
 
 def compute_boxes(qty, pack_rate):
-	"""How a stem quantity divides into whole boxes.
+	"""How a stem quantity divides into boxes: whole ones, and one more for what is left.
 
-	A pack_rate of 0 reports is_full=True on purpose: an unconfigured box must
-	never block an order.
+	A pack_rate of 0 reports is_full=True: an unconfigured box has no count.
 	"""
 	qty = flt(qty)
 	pack_rate = int(flt(pack_rate))
@@ -360,6 +359,7 @@ def compute_boxes(qty, pack_rate):
 		return {
 			"pack_rate": 0,
 			"boxes": 0,
+			"boxes_needed": 0,
 			"remainder": 0,
 			"is_full": True,
 			"nearest_down": None,
@@ -372,6 +372,8 @@ def compute_boxes(qty, pack_rate):
 		"boxes": boxes,
 		"remainder": remainder,
 		"is_full": remainder == 0,
+		# the boxes it packs into: the full ones and one more for what is left
+		"boxes_needed": boxes + (1 if remainder > 0 else 0),
 		"nearest_down": boxes * pack_rate,
 		"nearest_up": (boxes + 1) * pack_rate,
 	}
@@ -401,40 +403,11 @@ def group_by_box_type(lines):
 def find_problems(groups, total_stems, minimum_stems):
 	"""Human-readable reasons this cart cannot be ordered. Empty means it can.
 
-	Both checks are collected rather than raised one at a time, so a buyer is
-	never sent to fix the minimum only to be blocked again on box fill.
+	Only the order minimum blocks: stems that do not fill whole boxes are ordered as they are, the last box of a
+	group holding what is left (the packhouse packs full boxes and the rest in one more). `groups` is kept for
+	the callers.
 	"""
 	problems = []
-	for group in sorted(groups.values(), key=lambda g: (g["box_type"] or "")):
-		if group["pack_rate"] <= 0 or group["is_full"]:
-			continue
-		label = box_label(group["box_type"])
-		if group["boxes"] == 0:
-			problems.append(
-				_("{0}: {1} stems is less than one full box ({2} per box). Order at least {2}.").format(
-					label, int(group["stems"]), group["pack_rate"]
-				)
-			)
-		else:
-			lines = len(group["item_codes"])
-			where = (
-				_("{0} stems across {1} lines").format(int(group["stems"]), lines)
-				if lines > 1
-				else _("{0} stems").format(int(group["stems"]))
-			)
-			problems.append(
-				_("{0}: {1} does not fill whole boxes ({2} per box). Use {3} or {4}.").format(
-					label,
-					where,
-					group["pack_rate"],
-					_("{0} ({1} boxes)").format(int(group["nearest_down"]), group["boxes"])
-					if group["boxes"] != 1
-					else _("{0} (1 box)").format(int(group["nearest_down"])),
-					_("{0} ({1} boxes)").format(int(group["nearest_up"]), group["boxes"] + 1)
-					if group["boxes"] + 1 != 1
-					else _("{0} (1 box)").format(int(group["nearest_up"])),
-				)
-			)
 	if minimum_stems and flt(total_stems) < minimum_stems:
 		problems.append(
 			_("Minimum order is {0} stems; your cart has {1}.").format(

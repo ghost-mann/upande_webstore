@@ -35,14 +35,17 @@ class TestCheckoutBoxes(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_partial_group_is_blocked(self):
+	def test_a_part_box_is_ordered_as_it_is(self):
+		"""1750 stems in 300-stem boxes: five full boxes and the rest in a sixth -- never refused."""
 		from upande_webstore.api import cart, checkout
 
-		cart.add_item("WS-CB-ITEM", 1750)
-		with self.assertRaises(frappe.ValidationError) as caught:
-			checkout.place_order()
-		self.assertIn("1500", str(caught.exception))
-		self.assertIn("1800", str(caught.exception))
+		summary = cart.add_item("WS-CB-ITEM", 1750)["boxes"]
+		self.assertTrue(summary["packable"])
+		self.assertEqual(summary["total_boxes"], 6)
+		result = checkout.place_order()
+		row = frappe.get_doc("Quotation", result["quotation"]).items[0]
+		self.assertEqual(int(row.custom_pack_rate), 300)
+		self.assertEqual(row.qty * (row.conversion_factor or 1), 1750)
 
 	def test_below_minimum_is_blocked(self):
 		from upande_webstore.api import cart, checkout
@@ -52,17 +55,16 @@ class TestCheckoutBoxes(IntegrationTestCase):
 			checkout.place_order()
 		self.assertIn("1000", str(caught.exception))
 
-	def test_both_problems_reported_together(self):
+	def test_only_the_minimum_blocks(self):
 		from upande_webstore.api import cart, checkout
 
 		cart.add_item("WS-CB-ITEM", 550)
 		with self.assertRaises(frappe.ValidationError) as caught:
 			checkout.place_order()
 		message = str(caught.exception)
-		self.assertIn("whole boxes", message)
+		# only the minimum blocks: the part box does not
+		self.assertNotIn("whole boxes", message)
 		self.assertIn("Minimum order", message)
-		# singular/plural box counts read properly
-		self.assertNotIn("(1 boxes)", message)
 
 	def test_whole_boxes_above_minimum_passes(self):
 		from upande_webstore.api import cart, checkout

@@ -167,6 +167,7 @@ def packing_summary(cart):
 					"pack_rate": g["pack_rate"],
 					"stems": g["stems"],
 					"boxes": g["boxes"],
+					"boxes_needed": g["boxes_needed"],
 					"is_full": g["is_full"],
 					"nearest_down": g["nearest_down"],
 					"nearest_up": g["nearest_up"],
@@ -199,6 +200,7 @@ def packing_summary(cart):
 				"pack_rate": spec.pack_rate,
 				"stems": stems,
 				"boxes": boxes,
+				"boxes_needed": boxes,
 				# unchecked fill (mixed boxes) is the packhouse's to count
 				"is_full": spec.fill != specs.WHOLE_BOXES or bool(boxes),
 				"checked": spec.fill == specs.WHOLE_BOXES,
@@ -212,7 +214,7 @@ def packing_summary(cart):
 		"problems": problems,
 		"packable": not problems,
 		"total_stems": total_stems,
-		"total_boxes": sum(g["boxes"] for g in groups if g["pack_rate"]),
+		"total_boxes": sum(g["boxes_needed"] for g in groups if g["pack_rate"]),
 	}
 
 

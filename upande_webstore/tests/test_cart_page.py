@@ -92,7 +92,7 @@ class TestCartPageBoxes(IntegrationTestCase):
 		get_context(context)
 		self.assertIn("delivery_points_available", context)
 
-	def test_basket_shows_the_box_and_the_block_reason(self):
+	def test_basket_shows_the_box_and_its_part_box(self):
 		"""The box comes from the product, so the basket reports it rather than
 		offering a choice."""
 		from frappe.utils import get_html_for_route
@@ -102,7 +102,8 @@ class TestCartPageBoxes(IntegrationTestCase):
 		cart.add_item("WS-PAGE-BOX", 1750)
 		html = get_html_for_route("cart")
 		self.assertIn(">Box</th>", html)
-		self.assertIn("whole boxes", html)
+		self.assertIn("part full", html)
+		self.assertNotIn("not whole boxes", html)
 		# the buyer can change it, and the column has room for the control
 		self.assertIn('webstore-cart-box" data-item', html)
 		self.assertIn('width:240px', html)
