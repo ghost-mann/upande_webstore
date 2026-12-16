@@ -2,7 +2,7 @@ import frappe
 
 from upande_webstore.services.bunches import stems_per_bunch
 from upande_webstore.services.pricing import get_listing_price, get_variant_price_range
-from upande_webstore.services.stock import get_stock_info
+from upande_webstore.services.stock import get_stock_info, item_fields, prime_items
 
 
 def _store_product_names(store):
@@ -127,19 +127,16 @@ def get_products(
 		)
 	else:
 		total = frappe.db.count("Webstore Product", filters)
+	# every product's Item fields in one query, not one per card
+	prime_items([product["item"] for product in products])
 	for product in products:
-		# Item is not readable by Guest on newer frappe; the storefront must not
-		# require exposing it, so read the two fields directly rather than via
-		# a permission-checked cached document (one query instead of two).
-		item_fields = frappe.db.get_value(
-			"Item", product["item"], ["has_variants", "image"], as_dict=True
-		) or {}
-		has_variants = item_fields.get("has_variants")
+		fields = item_fields(product["item"]) or {}
+		has_variants = fields.get("has_variants")
 		product["has_variants"] = has_variants
 		# most people attach the photo to the Item in ERPNext, so use that when
 		# the listing has none of its own
 		if not product.get("image"):
-			product["image"] = item_fields.get("image")
+			product["image"] = fields.get("image")
 		product["price"] = None if has_variants else get_listing_price(product["item"])
 		# a template has no price of its own; show the range across its variants
 		product["price_range"] = (

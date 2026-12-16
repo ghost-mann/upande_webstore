@@ -71,6 +71,29 @@ update_website_context = ["upande_webstore.services.settings.update_website_cont
 # services.store.current_store_or_404) is what turns <slug> into a resolved
 # store or a 404 - werkzeug's route match only has to pick the right file.
 website_route_rules = [
+	# Webstore Settings > Serve Under /webstore: every page also answers under /webstore (old addresses redirect
+	# there while it is on -- services.store._redirect_to_prefix)
+	{"from_route": "/webstore/store", "to_route": "store"},
+	{"from_route": "/webstore/cart", "to_route": "cart"},
+	{"from_route": "/webstore/wishlist", "to_route": "wishlist"},
+	{"from_route": "/webstore/signup", "to_route": "signup"},
+	{"from_route": "/webstore/portal", "to_route": "portal"},
+	{"from_route": "/webstore/portal/account", "to_route": "portal/account"},
+	{"from_route": "/webstore/portal/claim", "to_route": "portal/claim"},
+	{"from_route": "/webstore/portal/claims", "to_route": "portal/claims"},
+	{"from_route": "/webstore/portal/contact", "to_route": "portal/contact"},
+	{"from_route": "/webstore/portal/invoice", "to_route": "portal/invoice"},
+	{"from_route": "/webstore/portal/invoices", "to_route": "portal/invoices"},
+	{"from_route": "/webstore/portal/issue", "to_route": "portal/issue"},
+	{"from_route": "/webstore/portal/order", "to_route": "portal/order"},
+	{"from_route": "/webstore/portal/orders", "to_route": "portal/orders"},
+	{"from_route": "/webstore/portal/quotation", "to_route": "portal/quotation"},
+	{"from_route": "/webstore/portal/quotations", "to_route": "portal/quotations"},
+	{"from_route": "/webstore/portal/statement", "to_route": "portal/statement"},
+	{"from_route": "/webstore/portal/support", "to_route": "portal/support"},
+	{"from_route": "/webstore/<slug>/store", "to_route": "store"},
+	{"from_route": "/webstore/<slug>/cart", "to_route": "cart"},
+	{"from_route": "/webstore/<slug>/wishlist", "to_route": "wishlist"},
 	{"from_route": "/<slug>/store", "to_route": "store"},
 	{"from_route": "/<slug>/cart", "to_route": "cart"},
 	{"from_route": "/<slug>/wishlist", "to_route": "wishlist"},

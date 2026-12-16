@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-15 03:57:57.948616",
+ "modified": "2026-12-17 02:30:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -72,6 +72,7 @@
   "advanced_section",
   "custom_css",
   "primary_color",
+  "storefront_full_width",
   "appearance_tab",
   "identity_section",
   "site_name",
@@ -172,6 +173,7 @@
   "stock_allocations",
   "shop_address_tab",
   "shop_address_section",
+  "serve_under_webstore",
   "shop_address",
   "send_customers_to_shop",
   "gateway_secret",
@@ -579,6 +581,13 @@
    "label": "Primary Color (legacy)",
    "hidden": 1,
    "description": "Superseded by Accent. Retained for one release."
+  },
+  {
+   "default": "0",
+   "fieldname": "storefront_full_width",
+   "fieldtype": "Check",
+   "label": "Full Width Storefront",
+   "description": "Store, product, basket and wishlist pages use the whole screen width instead of a centred column."
   },
   {
    "fieldname": "appearance_tab",
@@ -1174,6 +1183,13 @@
    "fieldtype": "Section Break",
    "label": "Customer address",
    "description": "Customers use the store, portal and login only on this address, served by the customer gateway. Staff keep using this ERP. Leave blank to keep the store on this ERP's own address."
+  },
+  {
+   "default": "0",
+   "fieldname": "serve_under_webstore",
+   "fieldtype": "Check",
+   "label": "Serve Under /webstore",
+   "description": "Every store page under /webstore: /webstore/store, /webstore/cart, /webstore/portal… Old addresses redirect there. Leave off on a site whose shop address gateway only lets the bare paths through."
   },
   {
    "fieldname": "shop_address",

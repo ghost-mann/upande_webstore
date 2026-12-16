@@ -23,6 +23,21 @@
 {% endblock %}
 
 {% block navbar %}
+<script>
+	/* in-place page changes: the listeners a page's own scripts add are kept, so they go with the page */
+	(function () {
+		if (window.__wsListeners) return;
+		var kept = (window.__wsListeners = []);
+		window.__wsTrack = true;
+		[document, window].forEach(function (target) {
+			var add = target.addEventListener;
+			target.addEventListener = function (type, fn, opts) {
+				if (window.__wsTrack) kept.push([target, type, fn, opts]);
+				return add.call(target, type, fn, opts);
+			};
+		});
+	})();
+</script>
 {#- The occasion banner rides in the navbar block rather than one of its own:
     web.html defines no sibling slot here, and a block the parent never declares
     is silently dropped. Sits above the nav so the sticky bar still pins to the
@@ -38,7 +53,16 @@
 	</div>
 </div>
 {%- endif %}
-<nav class="ws-navbar">
+{%- if webstore_full_width %}
+<style>
+	/* Full Width Storefront: every centred column takes the screen, with a gutter */
+	.ws-navbar .container, .ws-occasion-bar .container, .ws-storefront-band.container, main > .container,
+	.page-content-wrapper .container, footer .container { max-width: 100%; padding-left: clamp(1rem, 3vw, 2.5rem); padding-right: clamp(1rem, 3vw, 2.5rem); }
+	.ws-portal { max-width: 100%; }
+	main:not(.container) .page_content { padding-left: clamp(1rem, 3vw, 2.5rem); padding-right: clamp(1rem, 3vw, 2.5rem); }
+</style>
+{%- endif %}
+<nav class="ws-navbar" data-ws-prefix="{{ webstore_prefix }}">
 	<div class="container">
 		<a class="ws-brand" href="{{ webstore_urls.store }}" title="{{ webstore_branding.site_name }}">
 			<img src="{{ webstore_branding.brand_logo }}" alt="{{ webstore_branding.site_name }}">
@@ -60,13 +84,13 @@
 				<span>{{ _("Search products…") }}</span><kbd>⌘K</kbd>
 			</button>
 			{% endif %}
-			<a href="{{ webstore_urls.store }}" class="{{ 'active' if pathname and pathname.startswith('store') else '' }}">{{ _("Store") }}</a>
+			<a href="{{ webstore_urls.store }}" class="{{ 'active' if webstore_page.startswith('store') else '' }}">{{ _("Store") }}</a>
 			{% if webstore_features.contact %}
-			<a href="/portal/contact" class="{{ 'active' if pathname and pathname.startswith('portal/contact') else '' }}">{{ _("Contact") }}</a>
+			<a href="{{ webstore_prefix }}/portal/contact" class="{{ 'active' if webstore_page.startswith('portal/contact') else '' }}">{{ _("Contact") }}</a>
 			{% endif %}
 			{% if frappe.session.user != "Guest" %}
 			{% if webstore_features.wishlist %}
-			<a href="{{ webstore_urls.wishlist }}" class="{{ 'active' if pathname and pathname.startswith('wishlist') else '' }}">{{ _("Wishlist") }}</a>
+			<a href="{{ webstore_urls.wishlist }}" class="{{ 'active' if webstore_page.startswith('wishlist') else '' }}">{{ _("Wishlist") }}</a>
 			{% endif %}
 			{#- Log out lives on the Account page; only a store without that page keeps it here #}
 			{% if not (webstore_features.portal and webstore_features.account) %}
@@ -76,25 +100,27 @@
 			<a href="{{ webstore_urls.cart }}" class="ws-cart-link" data-ws-cart-drawer>{{ _("Basket") }}<span id="webstore-cart-badge"></span></a>
 			{% endif %}
 			{% if webstore_features.portal %}
-			{% if path and path.startswith("portal") %}
+			{% if webstore_page.startswith("portal") %}
 			<a href="{{ webstore_urls.store }}" class="ws-member-btn">{{ _("Store") }}</a>
 			{% else %}
-			<a href="/portal" class="ws-member-btn">{{ _("My Portal") }}</a>
+			<a href="{{ webstore_prefix }}/portal" class="ws-member-btn">{{ _("My Portal") }}</a>
 			{% endif %}
 			{% if webstore_features.account %}
-			<a href="/portal/account" class="ws-avatar" title="{{ _('Account') }}">{{ (frappe.session.user or "U")[0] | upper }}</a>
+			<a href="{{ webstore_prefix }}/portal/account" class="ws-avatar" title="{{ _('Account') }}">{{ (frappe.session.user or "U")[0] | upper }}</a>
 			{% endif %}
 			{% endif %}
 			{% else %}
 			{% if webstore_features.signup %}
-			<a href="/signup">{{ _("Sign up") }}</a>
+			<a href="{{ webstore_prefix }}/signup">{{ _("Sign up") }}</a>
 			{% endif %}
-			<a href="/login?redirect-to={{ '/portal' if webstore_features.portal else '/store' }}" class="ws-member-btn">{{ _("Member login") }}</a>
+			<a href="/login?redirect-to={{ webstore_prefix }}{{ '/portal' if webstore_features.portal else '/store' }}" class="ws-member-btn">{{ _("Member login") }}</a>
 			{% endif %}
 		</div>
 	</div>
 </nav>
 {% endblock %}
+
+{% block content %}<div id="ws-view" data-ws-path="{{ webstore_page }}">{{ super() }}</div>{% endblock %}
 
 {% block footer %}
 {% if webstore_features.cart and webstore_features.cart_drawer %}
@@ -151,7 +177,7 @@
 			<div>
 				<h6>{{ _("Contact") }}</h6>
 				<ul>
-					{% if webstore_features.contact %}<li><a href="/portal/contact">{{ _("Send us a message") }}</a></li>{% endif %}
+					{% if webstore_features.contact %}<li><a href="{{ webstore_prefix }}/portal/contact">{{ _("Send us a message") }}</a></li>{% endif %}
 					<li><a href="mailto:{{ webstore_branding.footer_contact_email }}">{{ webstore_branding.footer_contact_email }}</a></li>
 					<li>{{ webstore_branding.footer_hours }}</li>
 					<li>{{ webstore_branding.footer_location }}</li>

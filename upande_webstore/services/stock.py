@@ -3,11 +3,36 @@ from frappe.utils import flt
 
 from upande_webstore.services.settings import get_settings, get_warehouses
 
+_ITEM_FIELDS = ["name", "has_variants", "is_stock_item", "image"]
+
+
+def prime_items(item_codes):
+	"""Read the Item fields the storefront needs for a whole page of products in one query."""
+	known = _known_items()
+	missing = [code for code in set(item_codes) if code and code not in known]
+	if missing:
+		for row in frappe.get_all("Item", filters={"name": ["in", missing]}, fields=_ITEM_FIELDS):
+			known[row.name] = row
+
+
+def item_fields(item_code):
+	"""has_variants, is_stock_item, image of an Item, kept for the request. Item is not readable by Guest on newer
+	frappe; the storefront must not require exposing it, so this reads the fields directly."""
+	known = _known_items()
+	if item_code not in known:
+		known[item_code] = frappe.db.get_value("Item", item_code, _ITEM_FIELDS, as_dict=True)
+	return known[item_code]
+
+
+def _known_items():
+	known = getattr(frappe.local, "webstore_items", None)
+	if known is None:
+		known = frappe.local.webstore_items = {}
+	return known
+
 
 def get_stock_qty(item_code):
-	# Item is not readable by Guest on newer frappe; the storefront must not
-	# require exposing it, so read only the field this needs.
-	item = frappe.db.get_value("Item", item_code, ["has_variants"], as_dict=True)
+	item = item_fields(item_code)
 	from upande_webstore.services import allocation
 
 	if allocation.enabled():
@@ -70,9 +95,7 @@ def get_source_warehouse(item_code):
 
 
 def get_stock_info(item_code):
-	# Item is not readable by Guest on newer frappe; the storefront must not
-	# require exposing it, so read only the field this needs.
-	item = frappe.db.get_value("Item", item_code, ["is_stock_item"], as_dict=True)
+	item = item_fields(item_code)
 	settings = get_settings()
 	if not item.is_stock_item:
 		return {"in_stock": True, "qty": None, "show_qty": False, "low": False}

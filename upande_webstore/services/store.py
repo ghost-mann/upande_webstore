@@ -67,8 +67,50 @@ def _get_by_slug(slug):
 	return None
 
 
+#: Webstore Settings > Serve Under /webstore: every store page lives under this first segment
+PREFIX = "webstore"
+
+#: A page as it was addressed before the prefix: /store, /store/<product>, /<slug>/store, /cart, /wishlist,
+#: /portal..., /signup -- sent on to the same page under the prefix
+_UNPREFIXED_PAGE = re.compile(
+	r"^(?:[a-z0-9][a-z0-9-]*/)?(?:store|cart|wishlist)(?:/.*)?$|^portal(?:/.*)?$|^signup/?$"
+)
+
+
+def served_under_prefix():
+	"""Webstore Settings > Serve Under /webstore."""
+	try:
+		return bool(frappe.utils.cint(frappe.get_cached_doc("Webstore Settings").get("serve_under_webstore")))
+	except Exception:
+		return False
+
+
+def url_prefix():
+	"""'/webstore' when the store is served under it, else ''."""
+	return "/" + PREFIX if served_under_prefix() else ""
+
+
+def site_path(path):
+	"""A store path (`/portal/orders`, `/store`) as the site serves it: under /webstore when that is on."""
+	path = path or "/"
+	if not path.startswith("/"):
+		path = "/" + path
+	prefix = url_prefix()
+	if not prefix or path == prefix or path.startswith(prefix + "/"):
+		return path
+	return prefix + path
+
+
+def _unprefixed(path):
+	"""`path` (no leading slash) with the /webstore segment taken off."""
+	path = (path or "").strip("/")
+	if path == PREFIX:
+		return ""
+	return path[len(PREFIX) + 1 :] if path.startswith(PREFIX + "/") else path
+
+
 def _slug_from_path(path):
-	match = _PREFIXED_PAGE.match((path or "").strip("/"))
+	match = _PREFIXED_PAGE.match(_unprefixed(path))
 	return match.group(1) if match else None
 
 
@@ -86,12 +128,45 @@ def resolve_webstore_prefix():
 	single-store/default-slug logic exactly as before this hook existed.
 	"""
 	path = (frappe.request.path or "").strip("/") if frappe.request else ""
+	_redirect_to_prefix(path)
 	slug = _slug_from_path(path)
 	if not slug and path.startswith("api/"):
 		referer = frappe.request.headers.get("Referer") or ""
 		slug = _slug_from_path(urlparse(referer).path)
 	if slug:
 		frappe.local.webstore_slug = slug
+
+
+def _redirect_to_prefix(path):
+	"""Served under /webstore: an old address (/store, /portal/orders, /flowers/cart...) goes to the same page under
+	it, its query kept."""
+	if not path or path.startswith(PREFIX + "/") or path == PREFIX or path.startswith("api/"):
+		return
+	if frappe.request.method not in ("GET", "HEAD") or not _UNPREFIXED_PAGE.match(path):
+		return
+	if not served_under_prefix():
+		return
+	from werkzeug.exceptions import HTTPException
+	from werkzeug.wrappers import Response
+
+	query = frappe.request.query_string.decode() if frappe.request.query_string else ""
+	location = f"/{PREFIX}/{path}" + (f"?{query}" if query else "")
+	response = Response(status=301, headers={"Location": location})
+	raise HTTPException(response=response)
+
+
+def reroute_products():
+	"""Every Webstore Product's page route under /webstore, or back out of it, as Serve Under /webstore says."""
+	on = served_under_prefix()
+	for name, route in frappe.get_all("Webstore Product", fields=["name", "route"], as_list=True):
+		route = (route or "").strip("/")
+		if not route:
+			continue
+		bare = _unprefixed(route)
+		new = f"{PREFIX}/{bare}" if on else bare
+		if new != route:
+			frappe.db.set_value("Webstore Product", name, "route", new, update_modified=False)
+	frappe.clear_cache()
 
 
 def current_store_or_404():
@@ -124,5 +199,5 @@ def storefront_path(page):
 	"""
 	slug = getattr(frappe.local, "webstore_slug", None)
 	if not slug or slug == DEFAULT_SLUG:
-		return f"/{page}"
-	return f"/{slug}/{page}"
+		return site_path(f"/{page}")
+	return site_path(f"/{slug}/{page}")

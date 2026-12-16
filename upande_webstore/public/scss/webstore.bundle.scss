@@ -1822,3 +1822,16 @@ html { scroll-behavior: smooth; }
 	.ws-contact-grid { grid-template-columns: 1fr; }
 	.ws-contact-actions .btn { width: 100%; }
 }
+
+// in-place page changes
+#ws-route-bar {
+	position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 2000; pointer-events: none;
+	background: var(--ws-primary, #0b2341); opacity: 0;
+	&.on { opacity: 1; width: 70%; transition: width 2.5s cubic-bezier(.1,.7,.3,1), opacity .1s; }
+	&.done { opacity: 0; width: 100%; transition: width .15s ease-out, opacity .25s .1s; }
+}
+#ws-view { transition: opacity .18s ease; }
+#ws-view.ws-leaving { opacity: .55; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+.ws-skel-page { padding: 1.5rem 0; animation: ws-skel-in .12s ease; }
+@keyframes ws-skel-in { from { opacity: 0; } to { opacity: 1; } }

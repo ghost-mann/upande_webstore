@@ -1,13 +1,14 @@
 import frappe
 
 from upande_webstore.services.portal import portal_page_context
+from upande_webstore.services.store import site_path
 
 
 def get_context(context):
 	portal_page_context(context, "/portal/claims", "claims")
 	name = frappe.form_dict.get("name")
 	if not name:
-		frappe.local.flags.redirect_location = "/portal/claims"
+		frappe.local.flags.redirect_location = site_path("/portal/claims")
 		raise frappe.Redirect
 
 	from upande_webstore.api.claims import get_claim

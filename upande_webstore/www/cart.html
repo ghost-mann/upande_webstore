@@ -11,7 +11,7 @@
 <div id="webstore-checkout-done" class="d-none">
 	<div class="alert alert-success">
 		<span id="webstore-checkout-message"></span>
-		<a id="webstore-checkout-link" href="/portal/quotations"></a>
+		<a id="webstore-checkout-link" href="{{ webstore_prefix }}/portal/quotations"></a>
 	</div>
 </div>
 <div id="webstore-cart-wrapper">
@@ -90,7 +90,7 @@
 						<option value="{{ a.name }}">{{ a.address_title }} — {{ a.address_line1 }}, {{ a.city }}</option>
 						{% endfor %}
 					</select>
-					<small class="form-text text-muted">{{ _("Manage addresses in") }} <a href="/portal/account">{{ _("your account") }}</a>.</small>
+					<small class="form-text text-muted">{{ _("Manage addresses in") }} <a href="{{ webstore_prefix }}/portal/account">{{ _("your account") }}</a>.</small>
 				</div>
 				<div class="form-group">
 					<label>{{ _("Dropoff points (optional)") }}</label>
@@ -238,8 +238,8 @@ document.addEventListener("click", async (e) => {
 			const link = document.getElementById("webstore-checkout-link");
 			link.textContent = ordered ? "{{ _('View your orders') }}" : "{{ _('View your quotations') }}";
 			link.href = ordered
-				? "/portal/order?name=" + encodeURIComponent(result.name)
-				: "/portal/quotation?name=" + encodeURIComponent(result.name);
+				? "{{ webstore_prefix }}/portal/order?name=" + encodeURIComponent(result.name)
+				: "{{ webstore_prefix }}/portal/quotation?name=" + encodeURIComponent(result.name);
 			document.getElementById("webstore-cart-wrapper").classList.add("d-none");
 			document.getElementById("webstore-checkout-done").classList.remove("d-none");
 			window.webstore.refreshCartBadge();

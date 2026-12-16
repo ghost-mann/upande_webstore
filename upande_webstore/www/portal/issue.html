@@ -1,7 +1,7 @@
 {% extends "templates/webstore_portal_base.html" %}
 {% block title %}{{ doc.subject }}{% endblock %}
 
-{% block portal_back %}<a class="ws-backbtn" href="/portal/support">← {{ _("All issues") }}</a>{% endblock %}
+{% block portal_back %}<a class="ws-backbtn" href="{{ webstore_prefix }}/portal/support">← {{ _("All issues") }}</a>{% endblock %}
 {% block portal_eyebrow %}{{ _("Support issue") }}{% endblock %}
 {% block portal_title %}{{ doc.subject }}{% endblock %}
 {% block portal_sub %}{{ _("raised") }} {{ frappe.utils.formatdate(doc.creation) }}{% endblock %}

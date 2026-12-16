@@ -50,7 +50,7 @@
 	{% else %}
 	<div class="ws-list">
 		{% for claim in claims %}
-		<a class="ws-list-row noicon" href="/portal/claim?name={{ claim.name | urlencode }}">
+		<a class="ws-list-row noicon" href="{{ webstore_prefix }}/portal/claim?name={{ claim.name | urlencode }}">
 			<span>
 				<span class="ws-list-name">{{ _(claim.claim_type) }} {{ status_badge(claim.status) }}</span>
 				<span class="ws-list-meta d-block">
@@ -112,7 +112,7 @@ document.getElementById("claim-submit").addEventListener("click", async (e) => {
 				body: form,
 			});
 		}
-		window.location.href = "/portal/claim?name=" + encodeURIComponent(result.name);
+		window.location.href = "{{ webstore_prefix }}/portal/claim?name=" + encodeURIComponent(result.name);
 	} catch (err) {
 		window.webstore.toast(err.message, true);
 		e.target.disabled = false;

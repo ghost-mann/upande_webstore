@@ -16,14 +16,23 @@ def get_customer(user=None):
 	user = user or frappe.session.user
 	if not user or user == "Guest":
 		return None
+	# asked many times while one page renders: looked up once per request
+	known = getattr(frappe.local, "webstore_customer_of", None)
+	if known is None:
+		known = frappe.local.webstore_customer_of = {}
+	if user in known:
+		return known[user]
 	contact_name = frappe.db.get_value("Contact", {"user": user}, "name")
-	if not contact_name:
-		return None
-	return frappe.db.get_value(
-		"Dynamic Link",
-		{"parenttype": "Contact", "parent": contact_name, "link_doctype": "Customer"},
-		"link_name",
+	known[user] = (
+		frappe.db.get_value(
+			"Dynamic Link",
+			{"parenttype": "Contact", "parent": contact_name, "link_doctype": "Customer"},
+			"link_name",
+		)
+		if contact_name
+		else None
 	)
+	return known[user]
 
 
 def get_offered_price_lists(settings=None):

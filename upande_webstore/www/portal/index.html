@@ -16,7 +16,7 @@
 		<div class="ws-kpi-value">{{ frappe.utils.fmt_money(balance, currency=currency) }}</div>
 		<div class="ws-kpi-unit">{{ _("across all open invoices") }}</div>
 		{% if portal_counts.unpaid_invoices %}
-		<a class="ws-kpi-trend warn" href="/portal/invoices">{{ portal_counts.unpaid_invoices }} {{ _("unpaid") }} <small>{{ _("view invoices") }}</small></a>
+		<a class="ws-kpi-trend warn" href="{{ webstore_prefix }}/portal/invoices">{{ portal_counts.unpaid_invoices }} {{ _("unpaid") }} <small>{{ _("view invoices") }}</small></a>
 		{% else %}
 		<span class="ws-kpi-trend up">{{ _("All settled") }}</span>
 		{% endif %}
@@ -26,7 +26,7 @@
 		<div class="ws-kpi-value">{{ portal_counts.open_quotations }}</div>
 		<div class="ws-kpi-unit">{{ _("awaiting your decision") }}</div>
 		{% if portal_counts.open_quotations %}
-		<a class="ws-kpi-trend flat" href="/portal/quotations">{{ _("Review & accept") }} →</a>
+		<a class="ws-kpi-trend flat" href="{{ webstore_prefix }}/portal/quotations">{{ _("Review & accept") }} →</a>
 		{% else %}
 		<span class="ws-kpi-trend up">{{ _("Nothing pending") }}</span>
 		{% endif %}
@@ -35,7 +35,7 @@
 		<div class="ws-kpi-label">{{ _("Orders in progress") }}</div>
 		<div class="ws-kpi-value">{{ portal_counts.orders_in_progress }}</div>
 		<div class="ws-kpi-unit">{{ _("confirmed, packing or in transit") }}</div>
-		<a class="ws-kpi-trend flat" href="/portal/orders">{{ _("Track orders") }} →</a>
+		<a class="ws-kpi-trend flat" href="{{ webstore_prefix }}/portal/orders">{{ _("Track orders") }} →</a>
 	</div>
 	<div class="ws-kpi">
 		{% if spend_chart.has_data %}
@@ -146,11 +146,11 @@
 	</div>
 
 	<div class="ws-panel">
-		<div class="ws-panel-head"><h3>{{ _("Recent orders") }}</h3><a class="meta" href="/portal/orders">{{ _("View all") }} →</a></div>
+		<div class="ws-panel-head"><h3>{{ _("Recent orders") }}</h3><a class="meta" href="{{ webstore_prefix }}/portal/orders">{{ _("View all") }} →</a></div>
 		{% if recent_orders %}
 		<div class="ws-list">
 			{% for order in recent_orders %}
-			<a class="ws-list-row noicon" href="/portal/order?name={{ order.name | urlencode }}">
+			<a class="ws-list-row noicon" href="{{ webstore_prefix }}/portal/order?name={{ order.name | urlencode }}">
 				<span>
 					<span class="ws-list-name">{{ order.name }} {{ status_badge(order.status) }}</span>
 					<span class="ws-list-meta d-block">{{ frappe.utils.formatdate(order.transaction_date) }}</span>

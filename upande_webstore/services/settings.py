@@ -182,8 +182,18 @@ def update_website_context(context):
 	# different shop — so the templates read these instead of hardcoding a
 	# path. The default store's values are the bare paths, so nothing about a
 	# single-store site's markup changes.
-	from upande_webstore.services.store import storefront_path
+	from upande_webstore.services.store import _unprefixed, storefront_path, url_prefix
 
+	# every store link starts with this ('/webstore' when Serve Under /webstore is on, else '')
+	context.webstore_prefix = url_prefix()
+	# Webstore Settings > Full Width Storefront: pages span the screen, with a gutter
+	context.webstore_full_width = bool(frappe.utils.cint(settings.get("storefront_full_width")))
+	if context.webstore_full_width:
+		context.full_width = 1
+	# the page's own path without it, for the navigation's active state
+	context.webstore_page = _unprefixed(
+		frappe.local.request.path if getattr(frappe.local, "request", None) else ""
+	)
 	context.webstore_urls = frappe._dict(
 		store=storefront_path("store"),
 		cart=storefront_path("cart"),

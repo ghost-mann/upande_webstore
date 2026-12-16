@@ -275,9 +275,9 @@ def gateway_config():
 # The store's own pages, on any storefront: the same set the gateway lets
 # through, so a customer sent from the ERP always lands on a page that opens.
 CUSTOMER_PATH = re.compile(
-	r"^(/[a-z0-9-]+)?/(store|cart|wishlist)(/[^/]+)?/?$"
-	r"|^/portal(/.*)?$"
-	r"|^/signup/?$"
+	r"^(/webstore)?(/[a-z0-9-]+)?/(store|cart|wishlist)(/[^/]+)?/?$"
+	r"|^(/webstore)?/portal(/.*)?$"
+	r"|^(/webstore)?/signup/?$"
 )
 
 
@@ -436,7 +436,9 @@ def check_shop_address():
 	address = shop_address()
 	if not address:
 		return {"ok": False, "message": _("Set the shop address first.")}
-	url = shop_url("/store")
+	from upande_webstore.services.store import site_path
+
+	url = shop_url(site_path("/store"))
 	try:
 		response = requests.get(url, timeout=10, allow_redirects=False)
 	except requests.RequestException as e:

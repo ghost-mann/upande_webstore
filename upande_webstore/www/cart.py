@@ -4,6 +4,27 @@ from upande_webstore.services.portal_data import get_customer_addresses
 from upande_webstore.services.pricing import get_customer
 
 
+def _snapshot(cart):
+	"""The basket's lines as they stand, to tell whether repricing changed anything."""
+	skip = {
+		"modified",
+		"modified_by",
+		"creation",
+		"owner",
+		"idx",
+		"parent",
+		"parenttype",
+		"parentfield",
+		"docstatus",
+	}
+	return frappe.as_json(
+		[
+			{k: v for k, v in row.as_dict(no_default_fields=True).items() if k not in skip}
+			for row in cart.get_all_children()
+		]
+	)
+
+
 def get_context(context):
 	from upande_webstore.services.store import current_store_or_404, storefront_path
 	from upande_webstore.theme.features import require
@@ -21,7 +42,6 @@ def get_context(context):
 		_reprice,
 		serialize_cart,
 	)
-
 	from upande_webstore.services.settings import get_checkout_mode
 
 	context.no_cache = 1
@@ -33,11 +53,14 @@ def get_context(context):
 	context.earliest_shipping_date = str(_earliest_delivery_date())
 	cart = _get_open_cart()
 	if cart:
+		before = _snapshot(cart)
 		_reprice(cart)
 		# also resolves each line's box from its product, so a cart that predates
 		# the packing feature shows boxes on the next page load
 		_recompute_boxes(cart)
-		cart.save(ignore_permissions=True)
+		# saved only when something moved: opening the basket stays a read, and never waits on the basket's own lock
+		if _snapshot(cart) != before:
+			cart.save(ignore_permissions=True)
 	context.cart = serialize_cart(cart)
 	customer = get_customer()
 	context.addresses = get_customer_addresses(customer) if customer else []

@@ -13,7 +13,7 @@
 	{% else %}
 	<div class="ws-list">
 		{% for o in orders %}
-		<a class="ws-list-row noicon" href="/portal/order?name={{ o.name | urlencode }}">
+		<a class="ws-list-row noicon" href="{{ webstore_prefix }}/portal/order?name={{ o.name | urlencode }}">
 			<span>
 				<span class="ws-list-name">{{ o.name }} {{ status_badge(o.status) }}</span>
 				<span class="ws-list-meta d-block">{{ frappe.utils.formatdate(o.transaction_date) }} · {{ _("delivered") }} {{ o.per_delivered | int }}% · {{ _("billed") }} {{ o.per_billed | int }}%</span>

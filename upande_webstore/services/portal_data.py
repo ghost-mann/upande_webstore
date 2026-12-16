@@ -126,6 +126,17 @@ def get_packing_progress():
 	customer = get_current_customer()
 	if not customer:
 		return []
+	# shown on every portal page: kept a minute per customer
+	key = f"webstore_packing_progress:{customer}"
+	cached = frappe.cache.get_value(key)
+	if cached is not None:
+		return cached
+	rows = _packing_progress(customer)
+	frappe.cache.set_value(key, rows, expires_in_sec=60)
+	return rows
+
+
+def _packing_progress(customer):
 	for path in frappe.get_hooks("webstore_packing_progress"):
 		try:
 			rows = frappe.get_attr(path)(customer)

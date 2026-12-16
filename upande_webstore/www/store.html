@@ -121,12 +121,12 @@
 				<a href="#catalog" class="btn btn-primary">{{ webstore_branding.hero_cta_primary }}</a>
 				{% if frappe.session.user == "Guest" %}
 					{% if webstore_features.signup %}
-					<a href="/signup" class="btn btn-hero-ghost">{{ webstore_branding.hero_cta_secondary_guest }}</a>
+					<a href="{{ webstore_prefix }}/signup" class="btn btn-hero-ghost">{{ webstore_branding.hero_cta_secondary_guest }}</a>
 					{% else %}
 					<a href="/login" class="btn btn-hero-ghost">{{ _("Member login") }}</a>
 					{% endif %}
 				{% elif webstore_features.portal %}
-				<a href="/portal" class="btn btn-hero-ghost">{{ webstore_branding.hero_cta_secondary_member }}</a>
+				<a href="{{ webstore_prefix }}/portal" class="btn btn-hero-ghost">{{ webstore_branding.hero_cta_secondary_member }}</a>
 				{% endif %}
 			</div>
 			{% if webstore_features.hero_stats and webstore_branding.hero_stats %}
@@ -165,7 +165,7 @@
 <div class="row">
 	<div class="col-md-3 ws-side mb-4">
 		<div class="ws-side-card">
-			<form method="get" action="/store" class="ws-search">
+			<form method="get" action="{{ webstore_prefix }}/store" class="ws-search">
 				<input type="text" name="q" value="{{ search }}" placeholder="{{ _('Search products…') }}" aria-label="{{ _('Search products') }}">
 			</form>
 			{% if colors %}

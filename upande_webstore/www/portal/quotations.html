@@ -14,7 +14,7 @@
 	{% else %}
 	<div class="ws-list">
 		{% for q in quotations %}
-		<a class="ws-list-row noicon" href="/portal/quotation?name={{ q.name | urlencode }}">
+		<a class="ws-list-row noicon" href="{{ webstore_prefix }}/portal/quotation?name={{ q.name | urlencode }}">
 			<span>
 				<span class="ws-list-name">{{ q.name }} {{ status_badge(q.webstore_portal_status or q.status) }}</span>
 				<span class="ws-list-meta d-block">{{ frappe.utils.formatdate(q.transaction_date) }}{% if q.valid_till %} · {{ _("valid till") }} {{ frappe.utils.formatdate(q.valid_till) }}{% endif %}</span>

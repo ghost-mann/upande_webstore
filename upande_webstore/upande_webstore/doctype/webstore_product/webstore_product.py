@@ -14,11 +14,13 @@ class WebstoreProduct(WebsiteGenerator):
 		store (unchanged from before multi-store existed), `<slug>/store/<title>`
 		for any other. A blank primary_store belongs to the default store -
 		see the field's own description."""
-		from upande_webstore.services.store import DEFAULT_SLUG
+		from upande_webstore.services.store import DEFAULT_SLUG, url_prefix
 
 		suffix = "store/" + self.scrub(self.web_title)
 		primary = (self.primary_store or DEFAULT_SLUG).strip()
-		return suffix if primary == DEFAULT_SLUG else f"{primary}/{suffix}"
+		route = suffix if primary == DEFAULT_SLUG else f"{primary}/{suffix}"
+		# Serve Under /webstore: the product's page is there too
+		return (url_prefix().strip("/") + "/" + route) if url_prefix() else route
 
 	def validate(self):
 		if self.has_value_changed("primary_store"):

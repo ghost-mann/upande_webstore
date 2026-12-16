@@ -27,7 +27,9 @@ def get_website_user_home_page(user):
 		return None
 	if frappe.db.get_value("User", user, "user_type") != "Website User":
 		return None
-	return get_landing_route() or LANDING_ROUTES["Dashboard"]
+	from upande_webstore.services.store import site_path
+
+	return get_landing_route() or site_path(LANDING_ROUTES["Dashboard"])
 
 
 def _redirect(location):
@@ -132,7 +134,9 @@ def get_outstanding_balance():
 def portal_guard(route):
 	"""Redirect guests to login; returns the current customer."""
 	if frappe.session.user == "Guest":
-		frappe.local.flags.redirect_location = f"/login?redirect-to={route}"
+		from upande_webstore.services.store import site_path
+
+		frappe.local.flags.redirect_location = f"/login?redirect-to={site_path(route)}"
 		raise frappe.Redirect
 	return get_current_customer()
 
