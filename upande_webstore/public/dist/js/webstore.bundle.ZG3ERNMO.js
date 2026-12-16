@@ -470,12 +470,14 @@
       });
       w.__wsTrack = false;
     };
+    const assetsOf = (d) => [...d.querySelectorAll('link[rel="stylesheet"][href*="/assets/"], script[src*="/assets/"]')].map((e) => e.href || e.src).filter((u) => /\.bundle\.|\/dist\//.test(u)).map((u) => u.replace(/^https?:\/\/[^/]+/, "")).sort().join(" ");
     const show = (page, href, push, quiet = false) => {
       const view = document.getElementById("ws-view");
       const final = new URL(page.url);
       const doc = new DOMParser().parseFromString(page.html, "text/html");
       const next = doc.getElementById("ws-view");
       if (!view || !routable(final) || !next) return false;
+      if (assetsOf(doc) !== assetsOf(document)) return false;
       if (quiet && view.innerHTML === next.innerHTML) return true;
       const apply = () => {
         if (!quiet) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
@@ -631,4 +633,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.R3EGGPBG.js.map
+//# sourceMappingURL=webstore.bundle.ZG3ERNMO.js.map

@@ -501,12 +501,22 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 		});
 		w.__wsTrack = false;
 	};
-	const show = (page: Page, href: string, push: boolean, quiet = false) => {
+	// the site's own bundles: a page built with other ones needs a full load
+	const assetsOf = (d: Document) =>
+		[...d.querySelectorAll<HTMLLinkElement | HTMLScriptElement>('link[rel="stylesheet"][href*="/assets/"], script[src*="/assets/"]')]
+			.map((e) => (e as HTMLLinkElement).href || (e as HTMLScriptElement).src)
+			.filter((u) => /\.bundle\.|\/dist\//.test(u))
+			.map((u) => u.replace(/^https?:\/\/[^/]+/, ""))
+			.sort()
+			.join(" ");
+		const show = (page: Page, href: string, push: boolean, quiet = false) => {
 		const view = document.getElementById("ws-view");
 		const final = new URL(page.url);
 		const doc = new DOMParser().parseFromString(page.html, "text/html");
 		const next = doc.getElementById("ws-view");
 		if (!view || !routable(final) || !next) return false;
+		// a new build (after a deploy) is loaded with the page, not swapped into the old one
+		if (assetsOf(doc) !== assetsOf(document)) return false;
 		if (quiet && view.innerHTML === next.innerHTML) return true;
 		const apply = () => {
 			// the basket drawer or search palette the link was in closes with the page it was opened on
