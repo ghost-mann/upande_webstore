@@ -520,6 +520,9 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			if (nav && nextNav) nav.replaceWith(nextNav);
 			view.replaceWith(next);
 			runScripts(next);
+			// a kept copy may predate a full width change: its switches follow the page as it is now
+			const full = document.documentElement.classList.contains("ws-full");
+			document.querySelectorAll<HTMLInputElement>("[data-ws-full-width]").forEach((b) => (b.checked = full));
 			initReveals();
 			refreshCartBadge();
 			if (quiet) return;
@@ -628,6 +631,41 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 		navigate(location.href, false);
 	});
 
+	// the avatar's menu: the full width switch (also on Account) and the way to Account
+	const avatarPop = (open?: boolean) => {
+		const avatar = document.querySelector<HTMLElement>("[data-ws-avatar]");
+		const pop = document.querySelector<HTMLElement>(".ws-avatar-pop");
+		if (!avatar || !pop) return;
+		const show = open ?? pop.hidden;
+		pop.hidden = !show;
+		avatar.setAttribute("aria-expanded", show ? "true" : "false");
+	};
+	document.addEventListener("click", (e) => {
+		const target = e.target as Element;
+		if (target.closest("[data-ws-avatar]")) {
+			e.preventDefault();
+			avatarPop();
+		} else if (!target.closest(".ws-avatar-pop")) avatarPop(false);
+		else if (target.closest("a.ws-avatar-pop-row")) avatarPop(false);
+	});
+	document.addEventListener("keydown", (e) => e.key === "Escape" && avatarPop(false));
+	document.addEventListener("change", async (e) => {
+		const box = (e.target as Element).closest<HTMLInputElement>("[data-ws-full-width]");
+		if (!box) return;
+		const on = box.checked;
+		const apply = (value: boolean) => {
+			document.documentElement.classList.toggle("ws-full", value);
+			document.querySelectorAll<HTMLInputElement>("[data-ws-full-width]").forEach((b) => (b.checked = value));
+		};
+		apply(on);
+		if (box.closest(".ws-avatar-pop")) setTimeout(() => avatarPop(false), 180);
+		try {
+			await call("upande_webstore.api.account.set_full_width", { on: on ? 1 : 0 });
+		} catch (err) {
+			apply(!on);
+			toast((err as Error).message, true);
+		}
+	});
 	(window as unknown as { __wsForget?: () => void }).__wsForget = forget;
 	document.addEventListener("DOMContentLoaded", () => {
 		refreshCartBadge();

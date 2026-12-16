@@ -90,6 +90,12 @@ def get_checkout_mode(settings=None):
 	return (settings.get("checkout_mode") or "").strip() or CHECKOUT_MODE_BUYER_CHOOSES
 
 
+def orders_submitted():
+	"""The farm's app submits webstore orders as they are placed (`webstore_submits_orders` hook): the basket then
+	places the order only, no quotation."""
+	return any(frappe.get_attr(path)() for path in frappe.get_hooks("webstore_submits_orders") or [])
+
+
 def checkout_mode_permits(mode, settings=None):
 	"""Whether a checkout `mode` ("quotation"/"order") may be used at all.
 
@@ -98,6 +104,8 @@ def checkout_mode_permits(mode, settings=None):
 	because the button that would have hidden it never rendered.
 	"""
 	resolved = get_checkout_mode(settings)
+	if orders_submitted():
+		return mode == "order"
 	if resolved == CHECKOUT_MODE_QUOTATION_ONLY:
 		return mode == "quotation"
 	if resolved == CHECKOUT_MODE_ORDER_ONLY:

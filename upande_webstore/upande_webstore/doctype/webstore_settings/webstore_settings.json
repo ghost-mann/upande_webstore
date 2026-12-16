@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-17 03:00:00.000000",
+ "modified": "2026-12-17 04:00:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -147,6 +147,7 @@
   "enable_dashboard",
   "enable_quotations",
   "enable_orders",
+  "enable_packing",
   "enable_invoices",
   "portal_features_cb",
   "enable_statement",
@@ -1014,6 +1015,13 @@
    "fieldtype": "Check",
    "label": "Orders",
    "default": "1",
+   "depends_on": "enable_portal"
+  },
+  {
+   "fieldname": "enable_packing",
+   "fieldtype": "Check",
+   "label": "Packing",
+   "default": "0",
    "depends_on": "enable_portal"
   },
   {

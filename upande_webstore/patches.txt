@@ -17,3 +17,4 @@ upande_webstore.patches.create_default_webstore
 upande_webstore.patches.stamp_existing_records_with_default_store
 upande_webstore.patches.rework_claim_form
 upande_webstore.patches.serve_under_webstore
+upande_webstore.patches.enable_portal_packing

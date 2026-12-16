@@ -98,7 +98,17 @@
 			<a href="{{ webstore_prefix }}/portal" class="ws-member-btn">{{ _("My Portal") }}</a>
 			{% endif %}
 			{% if webstore_features.account %}
-			<a href="{{ webstore_prefix }}/portal/account" class="ws-avatar" title="{{ _('Account') }}">{{ (frappe.session.user or "U")[0] | upper }}</a>
+			<div class="ws-avatar-menu">
+				<a href="{{ webstore_prefix }}/portal/account" class="ws-avatar" data-ws-avatar aria-haspopup="true" aria-expanded="false" title="{{ _('Account') }}">{{ (frappe.session.user or "U")[0] | upper }}</a>
+				<div class="ws-avatar-pop" role="menu" hidden>
+					<div class="ws-avatar-pop-user">{{ frappe.session.user }}</div>
+					<label class="ws-avatar-pop-row ws-switch-row">
+						<span>{{ _("Full width") }}</span>
+						<span class="ws-switch"><input type="checkbox" data-ws-full-width{{ ' checked' if webstore_full_width else '' }}><span></span></span>
+					</label>
+					<a class="ws-avatar-pop-row" role="menuitem" href="{{ webstore_prefix }}/portal/account">{{ _("Account") }}</a>
+				</div>
+			</div>
 			{% endif %}
 			{% endif %}
 			{% else %}

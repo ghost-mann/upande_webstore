@@ -78,8 +78,9 @@
 
 	<div>
 		<div class="ws-panel" style="position:sticky;top:82px">
-			{% set show_quotation = checkout_mode != "Sales order only" %}
-			{% set show_order = webstore_features.direct_order and checkout_mode != "Quotation only" %}
+			{#- orders submitted as placed: the order is the only way out of the basket -#}
+			{% set show_quotation = checkout_mode != "Sales order only" and not orders_submitted %}
+			{% set show_order = orders_submitted or (webstore_features.direct_order and checkout_mode != "Quotation only") %}
 			<div class="ws-panel-head"><h3>{% if show_order %}{{ _("Checkout") }}{% else %}{{ _("Request a quotation") }}{% endif %}</h3></div>
 			<form id="webstore-checkout-form" onsubmit="return false;">
 				<div class="form-group">
@@ -95,10 +96,17 @@
 				<div class="form-group">
 					<label>{{ _("Dropoff points (optional)") }}</label>
 					{% if delivery_points_available %}
-					<select class="form-control" id="webstore-delivery-point">
-						<option value="">{{ _("Discuss with sales") }}</option>
-						{% for point in delivery_points %}<option value="{{ point }}">{{ point }}</option>{% endfor %}
-					</select>
+					<div class="ws-pick" data-ws-pick>
+						<select class="form-control" id="webstore-delivery-point" hidden>
+							<option value="">{{ _("Discuss with sales") }}</option>
+							{% for point in delivery_points %}<option value="{{ point }}">{{ point }}</option>{% endfor %}
+						</select>
+						<button type="button" class="form-control ws-pick-btn" aria-haspopup="listbox" aria-expanded="false"><span>{{ _("Discuss with sales") }}</span></button>
+						<div class="ws-pick-menu" role="listbox" hidden>
+							<div class="ws-pick-opt on" role="option" data-value="">{{ _("Discuss with sales") }}</div>
+							{% for point in delivery_points %}<div class="ws-pick-opt" role="option" data-value="{{ point }}">{{ point }}</div>{% endfor %}
+						</div>
+					</div>
 					{% else %}
 					<textarea class="form-control" id="webstore-dropoff" rows="2" placeholder="{{ _('e.g. Gate 3 cold room, then Depot B — one per line') }}"></textarea>
 					{% endif %}
@@ -137,7 +145,7 @@
 				<button class="btn btn-primary btn-block" id="webstore-place-order" data-mode="quotation" style="width:100%" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Ask for quotation") }}</button>
 				{% endif %}
 				{% if show_order %}
-				<button class="btn btn-secondary btn-block" id="webstore-create-order" data-mode="order" style="width:100%;margin-top:.5rem" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Make a sales order") }}</button>
+				<button class="btn {{ 'btn-primary' if not show_quotation else 'btn-secondary' }} btn-block" id="webstore-create-order" data-mode="order" style="width:100%{{ ';margin-top:.5rem' if show_quotation else '' }}" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Submit the sales order") if orders_submitted else _("Make a sales order") }}</button>
 				{% endif %}
 				{% if show_quotation and show_order %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("A quotation gets pricing, availability and freight confirmed before you commit. A sales order goes straight to our team as an order. No payment is taken online either way.") }}</p>
@@ -154,6 +162,58 @@
 </div>
 </div>
 <script>
+// the delivery point list: styled, as wide as its field, always inside the screen
+(function () {
+	document.querySelectorAll("[data-ws-pick]").forEach((pick) => {
+		const select = pick.querySelector("select");
+		const button = pick.querySelector(".ws-pick-btn");
+		const menu = pick.querySelector(".ws-pick-menu");
+		const options = [...menu.querySelectorAll(".ws-pick-opt")];
+		let at = 0;
+		const mark = (i) => {
+			at = Math.max(0, Math.min(options.length - 1, i));
+			options.forEach((o, n) => o.classList.toggle("hover", n === at));
+			options[at].scrollIntoView({ block: "nearest" });
+		};
+		const open = (show) => {
+			menu.hidden = !show;
+			button.setAttribute("aria-expanded", show ? "true" : "false");
+			if (!show) return;
+			// opens upward when the screen has no room below it
+			const rect = button.getBoundingClientRect();
+			const below = window.innerHeight - rect.bottom - 12;
+			const above = rect.top - 12;
+			const up = below < 220 && above > below;
+			pick.classList.toggle("up", up);
+			menu.style.maxHeight = Math.max(160, Math.min(320, up ? above : below)) + "px";
+			mark(Math.max(0, options.findIndex((o) => o.classList.contains("on"))));
+		};
+		const choose = (opt) => {
+			options.forEach((o) => o.classList.toggle("on", o === opt));
+			select.value = opt.dataset.value;
+			button.querySelector("span").textContent = opt.textContent;
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+			open(false);
+			button.focus();
+		};
+		button.addEventListener("click", () => open(menu.hidden));
+		menu.addEventListener("click", (e) => {
+			const opt = e.target.closest(".ws-pick-opt");
+			if (opt) choose(opt);
+		});
+		pick.addEventListener("keydown", (e) => {
+			if (menu.hidden) {
+				if (["ArrowDown", "Enter", " "].includes(e.key) && e.target === button) { e.preventDefault(); open(true); }
+				return;
+			}
+			if (e.key === "ArrowDown") { e.preventDefault(); mark(at + 1); }
+			else if (e.key === "ArrowUp") { e.preventDefault(); mark(at - 1); }
+			else if (e.key === "Enter") { e.preventDefault(); choose(options[at]); }
+			else if (e.key === "Escape") { open(false); button.focus(); }
+		});
+		document.addEventListener("mousedown", (e) => { if (!pick.contains(e.target)) open(false); });
+	});
+})();
 // Frappe's own date picker for the shipping date; the hidden input carries the ISO date
 (function () {
 	const wrap = document.getElementById("webstore-shipping-date-ctl");

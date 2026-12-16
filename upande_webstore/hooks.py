@@ -87,6 +87,7 @@ website_route_rules = [
 	{"from_route": "/webstore/portal/issue", "to_route": "portal/issue"},
 	{"from_route": "/webstore/portal/order", "to_route": "portal/order"},
 	{"from_route": "/webstore/portal/orders", "to_route": "portal/orders"},
+	{"from_route": "/webstore/portal/packing", "to_route": "portal/packing"},
 	{"from_route": "/webstore/portal/quotation", "to_route": "portal/quotation"},
 	{"from_route": "/webstore/portal/quotations", "to_route": "portal/quotations"},
 	{"from_route": "/webstore/portal/statement", "to_route": "portal/statement"},
