@@ -149,7 +149,7 @@
 				{% endif %}
 				{% if show_quotation and show_order %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("A quotation gets pricing, availability and freight confirmed before you commit. A sales order goes straight to our team as an order. No payment is taken online either way.") }}</p>
-				{% elif show_order %}
+				{% elif show_order and not orders_submitted %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("Your order goes straight to our team to confirm availability and freight. No payment is taken online.") }}</p>
 				{% else %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("Our team confirms pricing, availability and freight within 24 hours — you accept online, payment is arranged offline.") }}</p>
