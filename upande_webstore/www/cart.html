@@ -11,7 +11,7 @@
 <div id="webstore-checkout-done" class="d-none">
 	<div class="alert alert-success">
 		<span id="webstore-checkout-message"></span>
-		<a id="webstore-checkout-link" href="/portal/quotations"></a>
+		<a id="webstore-checkout-link" href="{{ webstore_prefix }}/portal/quotations"></a>
 	</div>
 </div>
 <div id="webstore-cart-wrapper">
@@ -63,7 +63,7 @@
 			{% if group.pack_rate or group.specification %}
 			<div class="text-muted" style="font-size:.8rem">
 				{% if group.specification %}{{ group.spec_name | e }} ({{ group.box_name | e }}){% else %}{{ group.box_name | e }}{% endif %}: {{ group.stems | int }} {{ _("stems") }} —
-				{% if not group.pack_rate %}{{ _("box count confirmed by the packhouse") }}{% elif group.is_full %}{{ group.boxes }} {{ _("box, full") if group.boxes == 1 else _("boxes, all full") }}{% else %}{{ _("does not fill whole boxes") }}{% endif %}
+				{% if not group.pack_rate %}{{ _("box count confirmed by the packhouse") }}{% elif group.is_full %}{{ group.boxes }} {{ _("box, full") if group.boxes == 1 else _("boxes, all full") }}{% else %}{{ group.boxes_needed }} {{ _("box") if group.boxes_needed == 1 else _("boxes") }}, {{ _("the last one part full") if group.boxes else _("part full") }}{% endif %}
 			</div>
 			{% endif %}
 			{% endfor %}
@@ -78,8 +78,9 @@
 
 	<div>
 		<div class="ws-panel" style="position:sticky;top:82px">
-			{% set show_quotation = checkout_mode != "Sales order only" %}
-			{% set show_order = webstore_features.direct_order and checkout_mode != "Quotation only" %}
+			{#- orders submitted as placed: the order is the only way out of the basket -#}
+			{% set show_quotation = checkout_mode != "Sales order only" and not orders_submitted %}
+			{% set show_order = orders_submitted or (webstore_features.direct_order and checkout_mode != "Quotation only") %}
 			<div class="ws-panel-head"><h3>{% if show_order %}{{ _("Checkout") }}{% else %}{{ _("Request a quotation") }}{% endif %}</h3></div>
 			<form id="webstore-checkout-form" onsubmit="return false;">
 				<div class="form-group">
@@ -90,23 +91,30 @@
 						<option value="{{ a.name }}">{{ a.address_title }} — {{ a.address_line1 }}, {{ a.city }}</option>
 						{% endfor %}
 					</select>
-					<small class="form-text text-muted">{{ _("Manage addresses in") }} <a href="/portal/account">{{ _("your account") }}</a>.</small>
+					<small class="form-text text-muted">{{ _("Manage addresses in") }} <a href="{{ webstore_prefix }}/portal/account">{{ _("your account") }}</a>.</small>
 				</div>
 				<div class="form-group">
 					<label>{{ _("Dropoff points (optional)") }}</label>
 					{% if delivery_points_available %}
-					<select class="form-control" id="webstore-delivery-point">
-						<option value="">{{ _("Discuss with sales") }}</option>
-						{% for point in delivery_points %}<option value="{{ point }}">{{ point }}</option>{% endfor %}
-					</select>
+					<div class="ws-pick" data-ws-pick>
+						<select class="form-control" id="webstore-delivery-point" hidden>
+							<option value="">{{ _("Discuss with sales") }}</option>
+							{% for point in delivery_points %}<option value="{{ point }}">{{ point }}</option>{% endfor %}
+						</select>
+						<button type="button" class="form-control ws-pick-btn" aria-haspopup="listbox" aria-expanded="false"><span>{{ _("Discuss with sales") }}</span></button>
+						<div class="ws-pick-menu" role="listbox" hidden>
+							<div class="ws-pick-opt on" role="option" data-value="">{{ _("Discuss with sales") }}</div>
+							{% for point in delivery_points %}<div class="ws-pick-opt" role="option" data-value="{{ point }}">{{ point }}</div>{% endfor %}
+						</div>
+					</div>
 					{% else %}
 					<textarea class="form-control" id="webstore-dropoff" rows="2" placeholder="{{ _('e.g. Gate 3 cold room, then Depot B — one per line') }}"></textarea>
 					{% endif %}
 				</div>
 				<div class="form-group">
-					<label>{{ _("Requested shipping date (optional)") }}</label>
+					<label>{{ _("Delivery date") }} <span class="text-danger">*</span></label>
 					<input type="hidden" id="webstore-shipping-date">
-					<div id="webstore-shipping-date-ctl" data-min="{{ earliest_shipping_date }}"></div>
+					<div id="webstore-shipping-date-ctl" data-min="{{ earliest_shipping_date }}" data-max="{{ latest_shipping_date }}"></div>
 				</div>
 				<div class="form-group"><label>{{ _("Your PO reference (optional)") }}</label>
 					<input type="text" class="form-control" id="webstore-po"></div>
@@ -121,7 +129,7 @@
 						{% if group.pack_rate or group.specification %}
 						<tr>
 							<td>{% if group.specification %}{{ group.spec_name | e }}<br><small class="text-muted">{{ group.box_name | e }}</small>{% else %}{{ group.box_name | e }}<br><small class="text-muted">{{ group.pack_rate }} {{ _("stems per box") }}</small>{% endif %}</td>
-							<td class="text-right">{% if not group.pack_rate %}{{ group.stems | int }} {{ _("stems") }}<br><small class="text-muted">{{ _("packhouse confirms") }}</small>{% elif group.is_full %}<b>{{ group.boxes }}</b> {{ _("box") if group.boxes == 1 else _("boxes") }}{% else %}<span class="text-danger">{{ _("not whole boxes") }}</span>{% endif %}</td>
+							<td class="text-right">{% if not group.pack_rate %}{{ group.stems | int }} {{ _("stems") }}<br><small class="text-muted">{{ _("packhouse confirms") }}</small>{% else %}<b>{{ group.boxes_needed }}</b> {{ _("box") if group.boxes_needed == 1 else _("boxes") }}{% if not group.is_full %}<br><small class="text-muted">{{ _("last one part full") if group.boxes else _("part full") }}</small>{% endif %}{% endif %}</td>
 						</tr>
 						{% endif %}
 						{% endfor %}
@@ -137,11 +145,11 @@
 				<button class="btn btn-primary btn-block" id="webstore-place-order" data-mode="quotation" style="width:100%" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Ask for quotation") }}</button>
 				{% endif %}
 				{% if show_order %}
-				<button class="btn btn-secondary btn-block" id="webstore-create-order" data-mode="order" style="width:100%;margin-top:.5rem" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Make a sales order") }}</button>
+				<button class="btn {{ 'btn-primary' if not show_quotation else 'btn-secondary' }} btn-block" id="webstore-create-order" data-mode="order" style="width:100%{{ ';margin-top:.5rem' if show_quotation else '' }}" {% if cart.boxes and not cart.boxes.packable %}disabled{% endif %}>{{ _("Submit the sales order") if orders_submitted else _("Make a sales order") }}</button>
 				{% endif %}
 				{% if show_quotation and show_order %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("A quotation gets pricing, availability and freight confirmed before you commit. A sales order goes straight to our team as an order. No payment is taken online either way.") }}</p>
-				{% elif show_order %}
+				{% elif show_order and not orders_submitted %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("Your order goes straight to our team to confirm availability and freight. No payment is taken online.") }}</p>
 				{% else %}
 				<p class="text-muted" style="font-size:.75rem;margin:.8rem 0 0">{{ _("Our team confirms pricing, availability and freight within 24 hours — you accept online, payment is arranged offline.") }}</p>
@@ -154,6 +162,58 @@
 </div>
 </div>
 <script>
+// the delivery point list: styled, as wide as its field, always inside the screen
+(function () {
+	document.querySelectorAll("[data-ws-pick]").forEach((pick) => {
+		const select = pick.querySelector("select");
+		const button = pick.querySelector(".ws-pick-btn");
+		const menu = pick.querySelector(".ws-pick-menu");
+		const options = [...menu.querySelectorAll(".ws-pick-opt")];
+		let at = 0;
+		const mark = (i) => {
+			at = Math.max(0, Math.min(options.length - 1, i));
+			options.forEach((o, n) => o.classList.toggle("hover", n === at));
+			options[at].scrollIntoView({ block: "nearest" });
+		};
+		const open = (show) => {
+			menu.hidden = !show;
+			button.setAttribute("aria-expanded", show ? "true" : "false");
+			if (!show) return;
+			// opens upward when the screen has no room below it
+			const rect = button.getBoundingClientRect();
+			const below = window.innerHeight - rect.bottom - 12;
+			const above = rect.top - 12;
+			const up = below < 220 && above > below;
+			pick.classList.toggle("up", up);
+			menu.style.maxHeight = Math.max(160, Math.min(320, up ? above : below)) + "px";
+			mark(Math.max(0, options.findIndex((o) => o.classList.contains("on"))));
+		};
+		const choose = (opt) => {
+			options.forEach((o) => o.classList.toggle("on", o === opt));
+			select.value = opt.dataset.value;
+			button.querySelector("span").textContent = opt.textContent;
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+			open(false);
+			button.focus();
+		};
+		button.addEventListener("click", () => open(menu.hidden));
+		menu.addEventListener("click", (e) => {
+			const opt = e.target.closest(".ws-pick-opt");
+			if (opt) choose(opt);
+		});
+		pick.addEventListener("keydown", (e) => {
+			if (menu.hidden) {
+				if (["ArrowDown", "Enter", " "].includes(e.key) && e.target === button) { e.preventDefault(); open(true); }
+				return;
+			}
+			if (e.key === "ArrowDown") { e.preventDefault(); mark(at + 1); }
+			else if (e.key === "ArrowUp") { e.preventDefault(); mark(at - 1); }
+			else if (e.key === "Enter") { e.preventDefault(); choose(options[at]); }
+			else if (e.key === "Escape") { open(false); button.focus(); }
+		});
+		document.addEventListener("mousedown", (e) => { if (!pick.contains(e.target)) open(false); });
+	});
+})();
 // Frappe's own date picker for the shipping date; the hidden input carries the ISO date
 (function () {
 	const wrap = document.getElementById("webstore-shipping-date-ctl");
@@ -172,6 +232,12 @@
 		if (min && ctl.datepicker) {
 			const p = min.split("-");
 			ctl.datepicker.update({ minDate: new Date(+p[0], +p[1] - 1, +p[2]) });
+		}
+		// no delivery after the last day the stock is still fresh
+		const max = wrap.dataset.max;
+		if (max && ctl.datepicker) {
+			const p = max.split("-");
+			ctl.datepicker.update({ maxDate: new Date(+p[0], +p[1] - 1, +p[2]) });
 		}
 		ctl.$input.on("change", () => { input.value = ctl.get_value() || ""; });
 	};
@@ -203,10 +269,22 @@ document.addEventListener("change", async (e) => {
 });
 document.addEventListener("click", async (e) => {
 	if (e.target.matches(".webstore-cart-remove")) {
-		await window.webstore.call("upande_webstore.api.cart.remove_item", { item_code: e.target.dataset.item, specification: specOf(e.target) });
-		window.location.reload();
+		const row = e.target.closest("[data-cart-row]");
+		row?.classList.add("ws-removing");
+		try {
+			await window.webstore.call("upande_webstore.api.cart.remove_item", { item_code: e.target.dataset.item, specification: specOf(e.target) });
+			window.location.reload();
+		} catch (err) {
+			row?.classList.remove("ws-removing");
+			window.webstore.toast(err.message, true);
+		}
 	}
 	if (e.target.id === "webstore-place-order" || e.target.id === "webstore-create-order") {
+		if (e.target.dataset.mode === "order" && !document.getElementById("webstore-shipping-date").value) {
+			window.webstore.toast("{{ _('Choose a delivery date.') }}", true);
+			document.querySelector("#webstore-shipping-date-ctl input")?.focus();
+			return;
+		}
 		const buttons = document.querySelectorAll("#webstore-place-order, #webstore-create-order");
 		buttons.forEach((b) => (b.disabled = true));
 		try {
@@ -220,14 +298,19 @@ document.addEventListener("click", async (e) => {
 				delivery_point: (document.getElementById("webstore-delivery-point") || {}).value || null,
 			});
 			const ordered = result.doctype === "Sales Order";
-			document.getElementById("webstore-checkout-message").textContent = ordered
-				? "{{ _('Order placed. Our team will confirm it shortly.') }}"
-				: "{{ _('Quotation requested! Our team will review it shortly.') }}";
+			document.getElementById("webstore-checkout-message").textContent = !ordered
+				? "{{ _('Quotation requested! Our team will review it shortly.') }}"
+				: result.submitted === false
+				? "{{ _('Your order is saved but could not be submitted:') }} " + (result.not_submitted || "")
+				: result.submitted
+				? "{{ _('Order submitted.') }}"
+				: "{{ _('Order placed. Our team will confirm it shortly.') }}";
+			if (result.submitted === false) window.webstore.toast(result.not_submitted || "{{ _('The order could not be submitted.') }}", true);
 			const link = document.getElementById("webstore-checkout-link");
 			link.textContent = ordered ? "{{ _('View your orders') }}" : "{{ _('View your quotations') }}";
 			link.href = ordered
-				? "/portal/order?name=" + encodeURIComponent(result.name)
-				: "/portal/quotation?name=" + encodeURIComponent(result.name);
+				? "{{ webstore_prefix }}/portal/order?name=" + encodeURIComponent(result.name)
+				: "{{ webstore_prefix }}/portal/quotation?name=" + encodeURIComponent(result.name);
 			document.getElementById("webstore-cart-wrapper").classList.add("d-none");
 			document.getElementById("webstore-checkout-done").classList.remove("d-none");
 			window.webstore.refreshCartBadge();

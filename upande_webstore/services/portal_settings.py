@@ -129,6 +129,8 @@ def get_landing_route():
 	choice = get("landing_page") or "Dashboard"
 	flags = enabled()
 	feature = LANDING_FEATURES.get(choice)
+	from upande_webstore.services.store import site_path
+
 	if choice == "Dashboard" or not feature or not flags.get(feature):
-		return None if choice == "Dashboard" else LANDING_ROUTES["Dashboard"]
-	return LANDING_ROUTES[choice]
+		return None if choice == "Dashboard" else site_path(LANDING_ROUTES["Dashboard"])
+	return site_path(LANDING_ROUTES[choice])

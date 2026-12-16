@@ -90,6 +90,12 @@ def get_checkout_mode(settings=None):
 	return (settings.get("checkout_mode") or "").strip() or CHECKOUT_MODE_BUYER_CHOOSES
 
 
+def orders_submitted():
+	"""The farm's app submits webstore orders as they are placed (`webstore_submits_orders` hook): the basket then
+	places the order only, no quotation."""
+	return any(frappe.get_attr(path)() for path in frappe.get_hooks("webstore_submits_orders") or [])
+
+
 def checkout_mode_permits(mode, settings=None):
 	"""Whether a checkout `mode` ("quotation"/"order") may be used at all.
 
@@ -98,6 +104,8 @@ def checkout_mode_permits(mode, settings=None):
 	because the button that would have hidden it never rendered.
 	"""
 	resolved = get_checkout_mode(settings)
+	if orders_submitted():
+		return mode == "order"
 	if resolved == CHECKOUT_MODE_QUOTATION_ONLY:
 		return mode == "quotation"
 	if resolved == CHECKOUT_MODE_ORDER_ONLY:
@@ -182,8 +190,22 @@ def update_website_context(context):
 	# different shop — so the templates read these instead of hardcoding a
 	# path. The default store's values are the bare paths, so nothing about a
 	# single-store site's markup changes.
-	from upande_webstore.services.store import storefront_path
+	from upande_webstore.services.store import _unprefixed, storefront_path, url_prefix
 
+	# every store link starts with this ('/webstore' when Serve Under /webstore is on, else '')
+	context.webstore_prefix = url_prefix()
+	# Webstore Settings > Full Width Storefront: pages span the screen, with a gutter
+	# a shopper's own choice (Account page) wins over the site's
+	choice = None
+	if frappe.session.user and frappe.session.user != "Guest":
+		choice = frappe.defaults.get_user_default("webstore_full_width")
+	context.webstore_full_width = bool(
+		frappe.utils.cint(choice if choice not in (None, "") else settings.get("storefront_full_width"))
+	)
+	# the page's own path without it, for the navigation's active state
+	context.webstore_page = _unprefixed(
+		frappe.local.request.path if getattr(frappe.local, "request", None) else ""
+	)
 	context.webstore_urls = frappe._dict(
 		store=storefront_path("store"),
 		cart=storefront_path("cart"),

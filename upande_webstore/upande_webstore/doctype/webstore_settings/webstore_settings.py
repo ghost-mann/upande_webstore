@@ -113,6 +113,12 @@ class WebstoreSettings(Document):
 			from upande_webstore.services import allocation
 
 			allocation.recount()
+		if before and bool(before.get("serve_under_webstore")) != bool(self.get("serve_under_webstore")):
+			# product pages follow the store under /webstore, or back out of it
+			frappe.clear_document_cache("Webstore Settings", "Webstore Settings")
+			from upande_webstore.services.store import reroute_products
+
+			reroute_products()
 		self.reconcile_role_permissions()
 
 	def reconcile_role_permissions(self):

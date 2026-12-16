@@ -30,6 +30,20 @@ def _get_open_cart(create=False):
 	return cart
 
 
+def _cap_to_stock(item_code, qty, already=0):
+	"""`qty` stems, or as many as are in stock when it asks for more (stock less what the basket already holds):
+	(qty, capped). Nothing left to add is refused."""
+	item = frappe.db.get_value("Item", item_code, ["is_stock_item", "item_name"], as_dict=True)
+	if not item or not item.is_stock_item:
+		return qty, False
+	room = frappe.utils.flt(get_stock_qty(item_code)) - frappe.utils.flt(already)
+	if room <= 0:
+		frappe.throw(_("No more {0} in stock.").format(item.item_name), frappe.ValidationError)
+	if qty > room:
+		return int(room), True
+	return qty, False
+
+
 def _validate_stock(item_code, qty):
 	# Item is not readable by Guest/Customer on newer frappe; the storefront
 	# must not require exposing it, so read only the fields this needs.
@@ -167,6 +181,7 @@ def packing_summary(cart):
 					"pack_rate": g["pack_rate"],
 					"stems": g["stems"],
 					"boxes": g["boxes"],
+					"boxes_needed": g["boxes_needed"],
 					"is_full": g["is_full"],
 					"nearest_down": g["nearest_down"],
 					"nearest_up": g["nearest_up"],
@@ -199,6 +214,7 @@ def packing_summary(cart):
 				"pack_rate": spec.pack_rate,
 				"stems": stems,
 				"boxes": boxes,
+				"boxes_needed": boxes,
 				# unchecked fill (mixed boxes) is the packhouse's to count
 				"is_full": spec.fill != specs.WHOLE_BOXES or bool(boxes),
 				"checked": spec.fill == specs.WHOLE_BOXES,
@@ -212,7 +228,7 @@ def packing_summary(cart):
 		"problems": problems,
 		"packable": not problems,
 		"total_stems": total_stems,
-		"total_boxes": sum(g["boxes"] for g in groups if g["pack_rate"]),
+		"total_boxes": sum(g["boxes_needed"] for g in groups if g["pack_rate"]),
 	}
 
 
@@ -310,7 +326,7 @@ def add_item(item_code, qty=None):
 	_require_login()
 	from upande_webstore.services.bunches import assert_whole_bunches, stems_per_bunch
 
-	# no quantity (the wishlist's button): one bunch
+	# no quantity (the wishlist's button): one bunch (one stem where the farm sells stems)
 	qty = frappe.utils.flt(qty) or stems_per_bunch(item_code)
 	if qty <= 0:
 		frappe.throw(_("Quantity must be positive."), frappe.ValidationError)
@@ -334,8 +350,9 @@ def add_item(item_code, qty=None):
 	assert_whole_bunches(item_code, qty)
 	cart = _get_open_cart(create=True)
 	existing = _find_row(cart, item_code)
+	# more than is in stock: the basket takes all there is
+	qty, capped = _cap_to_stock(item_code, qty, already=existing.qty if existing else 0)
 	new_qty = (existing.qty if existing else 0) + qty
-	_validate_stock(item_code, new_qty)
 	if existing:
 		existing.qty = new_qty
 	else:
@@ -343,7 +360,10 @@ def add_item(item_code, qty=None):
 	_reprice(cart)
 	_recompute_boxes(cart)
 	cart.save(ignore_permissions=True)
-	return serialize_cart(cart)
+	out = serialize_cart(cart)
+	if capped:
+		out["capped"] = {"item_code": item_code, "added": qty, "in_basket": new_qty}
+	return out
 
 
 @frappe.whitelist()
@@ -364,7 +384,8 @@ def update_qty(item_code, qty, specification=None):
 		from upande_webstore.services.bunches import assert_whole_bunches
 
 		assert_whole_bunches(item_code, qty, row.item_name)
-	_validate_stock(item_code, qty)
+	# more than is in stock: the line takes all there is
+	qty, _capped = _cap_to_stock(item_code, qty)
 	row.qty = qty
 	_reprice(cart)
 	_recompute_boxes(cart)

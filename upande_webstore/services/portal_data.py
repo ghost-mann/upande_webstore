@@ -120,6 +120,34 @@ def get_top_items(limit=5):
 	return rows
 
 
+def get_packing_progress():
+	"""[{delivery_date, orders, ordered, packed, pct}] of the customer's open orders, from the farm's own app
+	(`webstore_packing_progress` hook); empty where no app reports packing."""
+	customer = get_current_customer()
+	if not customer:
+		return []
+	# shown on every portal page: kept a minute per customer
+	key = f"webstore_packing_progress:{customer}"
+	cached = frappe.cache.get_value(key)
+	if cached is not None:
+		return cached
+	rows = _packing_progress(customer)
+	frappe.cache.set_value(key, rows, expires_in_sec=60)
+	return rows
+
+
+def _packing_progress(customer):
+	for path in frappe.get_hooks("webstore_packing_progress"):
+		try:
+			rows = frappe.get_attr(path)(customer)
+		except Exception:
+			frappe.log_error("Webstore portal: packing progress", frappe.get_traceback())
+			return []
+		if rows:
+			return rows
+	return []
+
+
 def get_sidebar_counts():
 	"""Cheap badge counts for the portal sidebar."""
 	customer = get_current_customer()

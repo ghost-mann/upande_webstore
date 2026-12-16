@@ -25,6 +25,11 @@ def config():
 	return frappe._dict(by_crop=bool(crops), crops=crops, by_color=by_color, color_field=field)
 
 
+def subtree(item_group):
+	"""`item_group` and every item group under it (just itself when it is no item group)."""
+	return _subtree(item_group) or [item_group]
+
+
 def _subtree(item_group):
 	bounds = frappe.db.get_value("Item Group", item_group, ["lft", "rgt"], as_dict=True)
 	if not bounds:
@@ -67,9 +72,20 @@ def colors_of(items):
 	return {r.name: r.get(cfg.color_field) for r in rows if r.get(cfg.color_field)}
 
 
+def split_colors(color):
+	"""The colours a filter names: one, or several separated by commas (the storefront's multi-select)."""
+	if isinstance(color, (list, tuple)):
+		return [c for c in color if c]
+	return [c.strip() for c in str(color or "").split(",") if c.strip()]
+
+
 def items_of_color(color):
+	"""The items of `color` -- or of any of several (a list, or a comma-separated string)."""
 	cfg = config()
-	return frappe.get_all("Item", filters={cfg.color_field: color}, pluck="name")
+	colors = split_colors(color)
+	if not colors:
+		return []
+	return frappe.get_all("Item", filters={cfg.color_field: ["in", colors]}, pluck="name")
 
 
 def group(products):

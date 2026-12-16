@@ -1,0 +1,17 @@
+{% extends "templates/webstore_base.html" %}
+{#- The packing team's frame for the Packing page when they have no customer account: the portal's page head
+    without its customer menu. -#}
+{% block page_content %}
+<div class="ws-portal ws-portal-solo">
+	<div class="ws-portal-main">
+		<div class="ws-pagehead">
+			<div>
+				<span class="ws-eyebrow">{{ webstore_branding.portal_eyebrow }}</span>
+				<h1 class="ws-pagehead-title">{% block portal_title %}{% endblock %}</h1>
+			</div>
+			<div class="ws-pagehead-tools">{% block portal_tools %}{% endblock %}</div>
+		</div>
+		{% block portal_body %}{% endblock %}
+	</div>
+</div>
+{% endblock %}

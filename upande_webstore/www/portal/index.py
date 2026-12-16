@@ -1,3 +1,5 @@
+import frappe
+
 from upande_webstore.services import charts
 from upande_webstore.services.portal import get_customer_docs, portal_page_context
 from upande_webstore.services.portal_data import (

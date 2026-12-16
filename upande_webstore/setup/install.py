@@ -567,7 +567,11 @@ def ensure_navigation_block():
 	doc.save(ignore_permissions=True)
 
 
-DESKTOP_ICON = "Upande Webstore"
+#: The desk tile, named after its label (Desktop Icon autonames from it) and the app's app_title: one word
+DESKTOP_ICON = "Webstore"
+#: What the tile was called before: renamed, not duplicated
+OLD_DESKTOP_ICONS = ("Upande Webstore",)
+DESKTOP_LABEL = DESKTOP_ICON
 # Animated SVG in the Upande CRM tile's style: a cart rolls in, a rose blooms in
 # it, and the Upande arrow rises out, once, then rests as the plain Upande badge
 # so the Upande tiles sit level. The desk draws it through <img>, where its CSS
@@ -599,6 +603,9 @@ def ensure_desktop_icon():
 		(entry.get("route") for entry in (frappe.get_hooks("add_to_apps_screen", app_name="upande_webstore") or [])),
 		"/desk/upande-webstore",
 	)
+	for old in OLD_DESKTOP_ICONS:
+		if frappe.db.exists("Desktop Icon", old) and not frappe.db.exists("Desktop Icon", DESKTOP_ICON):
+			frappe.rename_doc("Desktop Icon", old, DESKTOP_ICON, force=True)
 	if frappe.db.exists("Desktop Icon", DESKTOP_ICON):
 		doc = frappe.get_doc("Desktop Icon", DESKTOP_ICON)
 	else:
@@ -606,7 +613,7 @@ def ensure_desktop_icon():
 		doc.name = DESKTOP_ICON
 		doc.hidden = 0
 	doc.update({
-		"label": DESKTOP_ICON,
+		"label": DESKTOP_LABEL,
 		"standard": 1,
 		"app": "upande_webstore",
 		"icon_type": "App",

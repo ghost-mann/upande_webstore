@@ -28,11 +28,12 @@ FEATURES = (
 	_f("footer", "Footer", "storefront"),
 	_f("bunch_size", "Bunch Size on Cards", "storefront"),
 	_f("contact", "Contact Form", "storefront"),
-	# portal — 10
+	# portal — 11
 	_f("portal", "Portal", "portal"),
 	_f("dashboard", "Dashboard", "portal"),
 	_f("quotations", "Quotations", "portal"),
 	_f("orders", "Orders", "portal"),
+	_f("packing", "Packing", "portal"),
 	_f("invoices", "Invoices", "portal"),
 	_f("statement", "Statement", "portal"),
 	_f("support", "Support", "portal"),

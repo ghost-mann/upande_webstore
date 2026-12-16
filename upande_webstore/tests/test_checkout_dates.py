@@ -71,9 +71,8 @@ class TestCheckoutDates(IntegrationTestCase):
 		order = frappe.get_doc("Sales Order", result["sales_order"])
 		self.assertEqual(str(order.delivery_date), add_days(nowdate(), 3))
 
-	def test_unset_setting_falls_back_to_default_constant(self):
+	def test_unset_setting_delivers_the_same_day(self):
 		from upande_webstore.api import cart, checkout
-		from upande_webstore.api.checkout import DEFAULT_DELIVERY_DAYS
 
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value("Webstore Settings", "default_lead_days", 0)
@@ -82,6 +81,4 @@ class TestCheckoutDates(IntegrationTestCase):
 		cart.add_item("WS-DATE-ITEM", 1)
 		result = checkout.place_order(mode="order")
 		order = frappe.get_doc("Sales Order", result["sales_order"])
-		self.assertEqual(
-			str(order.delivery_date), add_days(nowdate(), DEFAULT_DELIVERY_DAYS)
-		)
+		self.assertEqual(str(order.delivery_date), nowdate())

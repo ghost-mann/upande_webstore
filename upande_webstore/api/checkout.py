@@ -6,7 +6,7 @@ from upande_webstore.api.cart import _get_open_cart, _require_login
 from upande_webstore.services import dropoff
 from upande_webstore.services.elevation import as_administrator
 from upande_webstore.services.pricing import get_customer, get_item_price, get_price_list
-from upande_webstore.services.settings import checkout_mode_permits, get_settings
+from upande_webstore.services.settings import checkout_mode_permits, get_settings, orders_submitted
 from upande_webstore.services import allocation
 from upande_webstore.services.stock import get_source_warehouse, get_stock_qty
 from upande_webstore.theme.features import enabled, guard
@@ -14,11 +14,6 @@ from upande_webstore.theme.features import enabled, guard
 QUOTATION = "quotation"
 ORDER = "order"
 MODES = (QUOTATION, ORDER)
-
-# Sales Order requires a delivery date. The webstore has no per-item lead times,
-# so it books a nominal week out; the sales team adjusts on confirmation.
-DEFAULT_DELIVERY_DAYS = 7
-
 
 @frappe.whitelist(methods=["POST"])
 @guard("cart")
@@ -58,6 +53,9 @@ def place_order(
 	allocation.lock_and_check((row.item_code, row.qty) for row in cart.items)
 	_assert_packable(cart)
 	_assert_repeats_allowed(cart)
+	# an order is packed and trucked for its delivery date: the buyer must choose one
+	if mode == ORDER and not shipping_date:
+		frappe.throw(_("Choose a delivery date."), frappe.ValidationError)
 	_assert_shipping_date(shipping_date)
 
 	settings = get_settings()
@@ -87,6 +85,8 @@ def place_order(
 	# Built as Administrator, the document would say Administrator created it.
 	# The desk needs to see which portal user placed it.
 	buyer = frappe.session.user
+	submit_now = mode == ORDER and orders_submitted() and bool(frappe.get_hooks("webstore_submit_order"))
+	frappe.flags.webstore_submits_inline = submit_now
 	with as_administrator():
 		doc = build(
 			cart, customer, settings, price_list, contact_name, address_name,
@@ -101,9 +101,19 @@ def place_order(
 		cart.quotation = doc.name
 	cart.save(ignore_permissions=True)
 
+	# submitted as placed: in this request, so a reason it cannot be is shown to the buyer, not lost in a log
+	not_submitted = None
+	if submit_now:
+		with as_administrator():
+			for path in frappe.get_hooks("webstore_submit_order"):
+				not_submitted = frappe.get_attr(path)(doc.name) or not_submitted
+
 	_notify_sales_team(doc)
 
 	result = {"doctype": doc.doctype, "name": doc.name}
+	if submit_now:
+		result["submitted"] = not not_submitted
+		result["not_submitted"] = not_submitted
 	# legacy key, kept so existing callers keep working
 	result["sales_order" if mode == ORDER else "quotation"] = doc.name
 	return result
@@ -182,12 +192,20 @@ def _assert_repeats_allowed(cart):
 
 
 def _earliest_delivery_date():
-	"""Today plus the farm's lead time, falling back to the shipped default so a
-	site that has never set it behaves as before."""
+	"""Today plus the lead time set in Webstore Settings; blank is the same day."""
 	from upande_webstore.services.settings import get_settings
 
-	lead_days = int(flt(get_settings().get("default_lead_days"))) or DEFAULT_DELIVERY_DAYS
+	lead_days = int(flt(get_settings().get("default_lead_days")))
 	return add_days(nowdate(), lead_days)
+
+
+def _latest_delivery_date():
+	"""The last delivery date the farm's app allows (`webstore_last_delivery_date` hook: the last day its stock is
+	still fresh), or None for no limit."""
+	for path in frappe.get_hooks("webstore_last_delivery_date") or []:
+		latest = frappe.get_attr(path)()
+		return str(getdate(latest)) if latest else str(getdate(_earliest_delivery_date()))
+	return None
 
 
 def _assert_shipping_date(shipping_date):
@@ -204,6 +222,13 @@ def _assert_shipping_date(shipping_date):
 	if not shipping_date:
 		return
 	earliest = _earliest_delivery_date()
+	latest = _latest_delivery_date()
+	if latest and getdate(shipping_date) > getdate(latest):
+		frappe.throw(
+			_("Delivery must be on or before {0}: stock is not kept fresh longer.").format(
+				frappe.format(latest, "Date")
+			)
+		)
 	if getdate(shipping_date) < getdate(earliest):
 		frappe.throw(
 			_("The earliest shipping date we can accept is {0}.").format(
@@ -462,6 +487,11 @@ def _create_sales_order(
 		),
 	}
 	_stamp_webstore(fields, "Sales Order")
+	# the farm's own app may add it to an order the customer already has (same delivery date)
+	for path in frappe.get_hooks("webstore_merge_order"):
+		merged = frappe.get_attr(path)(fields)
+		if merged:
+			return merged
 	order = frappe.get_doc(fields)
 	order.flags.ignore_permissions = True
 	# Other apps make freight fields mandatory on Sales Order (upande_packhouse:

@@ -18,7 +18,7 @@ class TestFeatureRegistry(IntegrationTestCase):
 	def test_all_registered(self):
 		from upande_webstore.theme.features import FEATURES
 
-		self.assertEqual(len(FEATURES), 24)
+		self.assertEqual(len(FEATURES), 25)
 		keys = [feature.key for feature in FEATURES]
 		self.assertEqual(len(keys), len(set(keys)), "duplicate feature keys")
 		for expected in ("cart", "wishlist", "signup", "portal", "quotations", "claims"):
@@ -28,7 +28,7 @@ class TestFeatureRegistry(IntegrationTestCase):
 		from upande_webstore.theme.features import FEATURES
 
 		self.assertEqual(len([f for f in FEATURES if f.group == "storefront"]), 12)
-		self.assertEqual(len([f for f in FEATURES if f.group == "portal"]), 10)
+		self.assertEqual(len([f for f in FEATURES if f.group == "portal"]), 11)
 		self.assertEqual(
 			[f.key for f in FEATURES if f.group == "modules"], ["box_packing", "customer_specs"]
 		)

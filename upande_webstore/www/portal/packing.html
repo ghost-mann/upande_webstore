@@ -1,0 +1,174 @@
+{% extends "templates/webstore_portal_base.html" if pk_portal else "templates/webstore_packing_base.html" %}
+{% block title %}{{ _("Packing") }}{% endblock %}
+
+{% block portal_title %}{{ _("Packing") }}{% endblock %}
+{% block portal_tools %}
+<div class="pk-date" id="pk-date-ctl" data-date="{{ pk_date }}"></div>
+{% endblock %}
+
+{% block portal_body %}
+<div id="pk-board">
+	{% if pk_dates %}
+	<div class="pk-days">
+		{% for d in pk_dates %}
+		<a class="pk-day {{ 'on' if d == pk_date else '' }}" href="?date={{ d }}">{{ frappe.utils.formatdate(d, "EEE d MMM") }}</a>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	<div id="pk-content">
+	{% if pk_customers %}
+	<div class="pk-days pk-customers">
+		{% for c in pk_customers %}
+		<a class="pk-day {{ 'on' if c.customer == pk_customer else '' }}" href="?date={{ pk_date }}&customer={{ c.customer | urlencode }}">{{ c.customer_name or c.customer }}</a>
+		{% endfor %}
+	</div>
+	{% endif %}
+	<div class="pk-totals" id="pk-totals">
+		<div><small>{{ _("Stems") }}</small><b>{{ "{:,}".format(pk_total.packed) }}</b><span>/ {{ "{:,}".format(pk_total.ordered) }}</span></div>
+		<div><small>{{ _("Boxes") }}</small><b>{{ pk_total.boxes }}</b><span>{{ pk_total.mono }} {{ _("mono") }} · {{ pk_total.mixed }} {{ _("mixed") }}</span></div>
+		<div><small>{{ _("Orders") }}</small><b>{{ pk_total.orders }}</b></div>
+		<div class="pk-totals-bar"><div class="pk-bar"><i style="width:{{ pk_total.pct }}%"></i></div><b>{{ pk_total.pct }}%</b></div>
+	</div>
+
+	{% for o in pk_orders %}
+	<section class="ws-panel pk-order" id="pk-{{ o.name }}" data-order="{{ o.name }}">
+		<div class="pk-order-head">
+			<div>
+				<h3>{{ o.customer_name or o.customer }}</h3>
+				<span class="pk-meta">{{ o.name }}</span>
+			</div>
+			<div class="pk-order-stats">
+				<span><b>{{ "{:,}".format(o.packed) }}</b> / {{ "{:,}".format(o.ordered) }} {{ _("stems") }}</span>
+				<span><b>{{ o.boxes | length }}</b> {{ _("boxes") }} · {{ o.mono }} {{ _("mono") }} · {{ o.mixed }} {{ _("mixed") }}</span>
+			</div>
+		</div>
+		<div class="pk-bar"><i style="width:{{ o.pct }}%"></i></div>
+
+		<div class="pk-varieties">
+			{% for v in o.varieties %}
+			<div class="pk-variety {{ 'done' if not v.left else '' }}">
+				<b>{{ v.item_name }}</b>
+				<span>{{ "{:,}".format(v.packed) }} / {{ "{:,}".format(v.ordered) }}</span>
+				<div class="pk-bar thin"><i style="width:{{ (v.packed * 100 / v.ordered) | round | int if v.ordered else 0 }}%"></i></div>
+			</div>
+			{% endfor %}
+		</div>
+
+
+		{% if o.boxes %}
+		<div class="pk-boxes">
+			{% for b in o.boxes | reverse %}
+			<div class="pk-box">
+				<span class="pk-box-no">{{ b.box_no }}</span>
+				<span class="pk-kind {{ b.box_kind | lower }}">{{ _(b.box_kind) }}</span>
+				<span class="pk-box-items">{% for it in b["items"] %}{{ it.item_name }} {{ it.stems }}{{ ", " if not loop.last else "" }}{% endfor %}</span>
+				<b>{{ b.total_stems }}</b>
+			</div>
+			{% endfor %}
+		</div>
+		{% endif %}
+	</section>
+	{% else %}
+	<div class="ws-empty">{{ _("No orders for this day.") }}</div>
+	{% endfor %}
+	</div>
+</div>
+<script>
+(() => {
+	const board = document.getElementById("pk-board");
+	const here = () => new URL(location.href);
+	// the date: Frappe's own picker
+	const ctlWrap = document.getElementById("pk-date-ctl");
+	const startPicker = (tries = 40) => {
+		if (!(window.frappe && frappe.ui && frappe.ui.form && frappe.ui.form.make_control)) {
+			if (window.frappe && frappe.require) return frappe.require("controls.bundle.js", () => startPicker(0));
+			// the page's script runs before Frappe's own has loaded
+			if (tries > 0) setTimeout(() => startPicker(tries - 1), 150);
+			return;
+		}
+		const ctl = frappe.ui.form.make_control({
+			parent: ctlWrap,
+			df: { fieldtype: "Date", fieldname: "pk_date", label: "", placeholder: "{{ _('Date') }}" },
+			render_input: true,
+		});
+		ctl.set_value(ctlWrap.dataset.date);
+		ctlWrap.querySelectorAll(".control-label, label, .help-box, .clearfix, .control-value").forEach((k) => {
+			if (!k.querySelector("input")) k.style.display = "none";
+		});
+		picker = ctl;
+		ctl.$input.on("change", () => {
+			const value = ctl.get_value();
+			if (value && value !== ctlWrap.dataset.date) showDate(value);
+		});
+	};
+	let picker = null;
+	if (ctlWrap && !ctlWrap.querySelector("input")) {
+		if (document.readyState === "complete") startPicker();
+		else window.addEventListener("load", () => startPicker(), { once: true });
+	}
+
+	// another day: only the orders below the days load again, with a skeleton; the page around them stays
+	let ticket = 0;
+	const skeleton = () => {
+		const line = (w, h) => `<div class="ws-skel" style="width:${w};height:${h};margin-bottom:.6rem"></div>`;
+		const card = `<div class="ws-panel pk-order">${line("30%", "1.1rem")}${line("18%", ".8rem")}${line("100%", "8px")}`
+			+ `<div class="pk-varieties">${'<div class="ws-skel" style="height:64px"></div>'.repeat(6)}</div></div>`;
+		document.getElementById("pk-content").innerHTML =
+			`<div class="pk-totals">${line("80%", "2.2rem").repeat(3)}${line("100%", "8px")}</div>` + card.repeat(2);
+	};
+	// another day starts from its first customer; a customer chip keeps the day
+	const showDate = async (value, push = true, customer = null) => {
+		const url = here();
+		url.searchParams.set("date", value);
+		if (customer) url.searchParams.set("customer", customer);
+		else url.searchParams.delete("customer");
+		ctlWrap.dataset.date = value;
+		board.querySelectorAll(".pk-days:not(.pk-customers) .pk-day").forEach((a) => a.classList.toggle("on", new URL(a.href).searchParams.get("date") === value));
+		board.querySelectorAll(".pk-customers .pk-day").forEach((a) => a.classList.toggle("on", !!customer && new URL(a.href).searchParams.get("customer") === customer));
+		if (picker && picker.get_value() !== value) picker.set_value(value);
+		if (push) history.pushState({ wsView: 1 }, "", url.pathname + url.search);
+		const mine = ++ticket;
+		skeleton();
+		try {
+			const res = await fetch(url.href, { credentials: "same-origin", headers: { Accept: "text/html" } });
+			const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+			const next = doc.getElementById("pk-content");
+			if (mine !== ticket) return;
+			if (!next) return void (location.href = url.href);
+			document.getElementById("pk-content").replaceWith(next);
+		} catch (err) {
+			if (mine === ticket) location.href = url.href;
+		}
+	};
+	board.addEventListener("click", (e) => {
+		const day = e.target.closest(".pk-day");
+		if (!day || e.metaKey || e.ctrlKey || e.shiftKey) return;
+		e.preventDefault();
+		const target = new URL(day.href);
+		showDate(target.searchParams.get("date"), true, target.searchParams.get("customer"));
+	});
+	window.addEventListener("popstate", () => {
+		const value = here().searchParams.get("date");
+		if (value && document.body.contains(board)) showDate(value, false, here().searchParams.get("customer"));
+	});
+
+	// the board follows the server: a box closed elsewhere shows up here
+	const refresh = async () => {
+		const res = await fetch(location.href, { credentials: "same-origin", headers: { Accept: "text/html" } });
+		const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+		const totals = doc.getElementById("pk-totals");
+		if (totals) document.getElementById("pk-totals")?.replaceWith(totals);
+		doc.querySelectorAll(".pk-order").forEach((next) => {
+			const now = document.getElementById(next.id);
+			if (now) now.replaceWith(next);
+		});
+	};
+	const timer = setInterval(() => {
+		if (!document.body.contains(board)) return clearInterval(timer);
+		if (!document.hidden) refresh().catch(() => {});
+	}, 30000);
+
+})();
+</script>
+{% endblock %}

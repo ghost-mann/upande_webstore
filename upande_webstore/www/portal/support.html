@@ -14,7 +14,7 @@
 		{% else %}
 		<div class="ws-list">
 			{% for issue in issues %}
-			<a class="ws-list-row noicon" href="/portal/issue?name={{ issue.name | urlencode }}">
+			<a class="ws-list-row noicon" href="{{ webstore_prefix }}/portal/issue?name={{ issue.name | urlencode }}">
 				<span>
 					<span class="ws-list-name">{{ issue.subject }} {{ status_badge(issue.status) }}</span>
 					<span class="ws-list-meta d-block">{{ _("raised") }} {{ frappe.utils.formatdate(issue.creation) }}</span>
@@ -54,7 +54,7 @@ document.getElementById("issue-submit").addEventListener("click", async () => {
 				body: form,
 			});
 		}
-		window.location.href = "/portal/issue?name=" + encodeURIComponent(result.name);
+		window.location.href = "{{ webstore_prefix }}/portal/issue?name=" + encodeURIComponent(result.name);
 	} catch (err) { window.webstore.toast(err.message, true); }
 });
 </script>

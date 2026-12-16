@@ -91,7 +91,7 @@ class TestCartBoxes(IntegrationTestCase):
 
 	def test_partial_line_reports_zero_boxes(self):
 		"""A 50-stem line shares a box, so it has no whole-box count of its own;
-		the cart total is what gets validated."""
+		it is ordered as it is, in one part-full box."""
 		from upande_webstore.api import cart
 
 		frappe.set_user("Administrator")
@@ -99,7 +99,8 @@ class TestCartBoxes(IntegrationTestCase):
 		frappe.set_user("box.buyer@example.com")
 		result = cart.add_item("WS-BOX-ITEM", 50)
 		self.assertEqual(result["items"][0]["number_of_boxes"], 0)
-		self.assertFalse(result["boxes"]["packable"])
+		self.assertTrue(result["boxes"]["packable"])
+		self.assertEqual(result["boxes"]["total_boxes"], 1)
 
 	def test_two_lines_together_fill_whole_boxes(self):
 		from upande_webstore.api import cart

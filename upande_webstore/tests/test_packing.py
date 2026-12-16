@@ -14,7 +14,7 @@ class TestPackingSettings(IntegrationTestCase):
 		meta = frappe.get_meta("Webstore Settings")
 		self.assertEqual(meta.get_field("enable_box_packing").default, "0")
 		self.assertEqual(meta.get_field("minimum_order_stems").default, "0")
-		self.assertEqual(meta.get_field("default_lead_days").default, "7")
+		self.assertFalse(meta.get_field("default_lead_days").default)
 		self.assertEqual(meta.get_field("default_box_type").fieldtype, "Autocomplete")
 
 	def test_setup_helper_resets_packing_config(self):
@@ -121,6 +121,21 @@ class TestBoxMaths(IntegrationTestCase):
 		self.assertTrue(result["is_full"])
 		self.assertEqual(result["pack_rate"], 0)
 		self.assertIsNone(result["nearest_up"])
+
+	def test_boxes_needed_counts_the_part_box(self):
+		from upande_webstore.services.packing import compute_boxes
+
+		self.assertEqual(compute_boxes(1750, 300)["boxes_needed"], 6)
+		self.assertEqual(compute_boxes(1800, 300)["boxes_needed"], 6)
+		self.assertEqual(compute_boxes(50, 300)["boxes_needed"], 1)
+		self.assertEqual(compute_boxes(50, 0)["boxes_needed"], 0)
+
+	def test_a_part_box_never_blocks_only_the_minimum_does(self):
+		from upande_webstore.services.packing import compute_boxes, find_problems
+
+		groups = {"ZIM": {"box_type": "ZIM", "stems": 1750, "item_codes": ["A"], **compute_boxes(1750, 300)}}
+		self.assertEqual(find_problems(groups, 1750, 1000), [])
+		self.assertEqual(len(find_problems(groups, 1750, 2000)), 1)
 
 	def test_zero_qty_is_full(self):
 		from upande_webstore.services.packing import compute_boxes

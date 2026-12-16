@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-15 03:57:57.948616",
+ "modified": "2026-12-17 04:00:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -31,6 +31,8 @@
   "created_custom_fields",
   "theme_tab",
   "theme_intro",
+  "layout_section",
+  "storefront_full_width",
   "brand_colors_section",
   "accent",
   "accent_dark",
@@ -145,6 +147,7 @@
   "enable_dashboard",
   "enable_quotations",
   "enable_orders",
+  "enable_packing",
   "enable_invoices",
   "portal_features_cb",
   "enable_statement",
@@ -172,6 +175,7 @@
   "stock_allocations",
   "shop_address_tab",
   "shop_address_section",
+  "serve_under_webstore",
   "shop_address",
   "send_customers_to_shop",
   "gateway_secret",
@@ -268,8 +272,7 @@
    "fieldname": "default_lead_days",
    "fieldtype": "Int",
    "label": "Delivery Lead Time (Days)",
-   "default": "7",
-   "description": "Earliest shipping date a buyer may request, and the fallback when none is given."
+   "description": "Earliest shipping date a buyer may request, and the delivery date when none is given."
   },
   {
    "fieldname": "checkout_mode",
@@ -339,6 +342,18 @@
    "fieldname": "theme_intro",
    "fieldtype": "HTML",
    "options": "<div style='font-size:.9em;line-height:1.6'><p><b>One theme covers the storefront and the customer portal.</b> Anything you change here shows in both.</p><p style='margin:.5em 0'>You set source colours; the rest is derived:</p><ul style='margin:.3em 0 .6em 1.2em'><li><b>Accent</b> &rarr; hover, light and deep shades, the button gradient, the focus ring</li><li><b>Ink</b> &rarr; the full 7-step grey scale and every card shadow</li><li><b>Page Canvas</b> &rarr; page background and the lifted surface tone</li><li><b>Each status colour</b> &rarr; a darker or brighter partner plus a soft badge tint</li></ul><p><b>Blank means the shipped default.</b> A site with nothing set here sends no colour overrides at all, so clearing a field always returns it to the stock Ink &amp; Gold design. Changes apply on the next page load — save, then reload the storefront.</p><p>Text over the accent (buttons, avatar) is chosen automatically as pure black or pure white, whichever measures more readable against your accent. You do not set it.</p></div>"
+  },
+  {
+   "fieldname": "layout_section",
+   "fieldtype": "Section Break",
+   "label": "Layout"
+  },
+  {
+   "default": "0",
+   "fieldname": "storefront_full_width",
+   "fieldtype": "Check",
+   "label": "Full Width Storefront",
+   "description": "Every page, the store, product pages, basket, wishlist and the portal, spans the whole screen. Untick for a centred column."
   },
   {
    "fieldname": "brand_colors_section",
@@ -1003,6 +1018,13 @@
    "depends_on": "enable_portal"
   },
   {
+   "fieldname": "enable_packing",
+   "fieldtype": "Check",
+   "label": "Packing",
+   "default": "0",
+   "depends_on": "enable_portal"
+  },
+  {
    "fieldname": "enable_invoices",
    "fieldtype": "Check",
    "label": "Invoices",
@@ -1175,6 +1197,13 @@
    "fieldtype": "Section Break",
    "label": "Customer address",
    "description": "Customers use the store, portal and login only on this address, served by the customer gateway. Staff keep using this ERP. Leave blank to keep the store on this ERP's own address."
+  },
+  {
+   "default": "0",
+   "fieldname": "serve_under_webstore",
+   "fieldtype": "Check",
+   "label": "Serve Under /webstore",
+   "description": "Every store page under /webstore: /webstore/store, /webstore/cart, /webstore/portal… Old addresses redirect there. Leave off on a site whose shop address gateway only lets the bare paths through."
   },
   {
    "fieldname": "shop_address",

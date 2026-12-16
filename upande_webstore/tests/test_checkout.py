@@ -198,12 +198,11 @@ class TestDirectOrder(IntegrationTestCase):
 		from frappe.utils import add_days, nowdate
 
 		from upande_webstore.api import cart, checkout
-		from upande_webstore.api.checkout import DEFAULT_DELIVERY_DAYS
 
 		cart.add_item("WS-SO-ITEM", 1)
 		result = checkout.place_order(mode="order")
 		order = frappe.get_doc("Sales Order", result["sales_order"])
-		expected = add_days(nowdate(), DEFAULT_DELIVERY_DAYS)
+		expected = add_days(nowdate(), 7)
 		self.assertEqual(str(order.delivery_date), expected)
 
 	def test_cart_records_the_sales_order_not_a_quotation(self):
@@ -343,12 +342,11 @@ class TestCheckoutShippingDetails(IntegrationTestCase):
 
 	def test_sales_order_falls_back_when_no_date_given(self):
 		from upande_webstore.api import cart, checkout
-		from upande_webstore.api.checkout import DEFAULT_DELIVERY_DAYS
 
 		cart.add_item("WS-SHIP-ITEM", 1)
 		result = checkout.place_order(mode="order")
 		order = frappe.get_doc("Sales Order", result["sales_order"])
-		self.assertEqual(str(order.delivery_date), add_days(nowdate(), DEFAULT_DELIVERY_DAYS))
+		self.assertEqual(str(order.delivery_date), add_days(nowdate(), 7))
 
 	def test_both_are_optional(self):
 		from upande_webstore.api import cart, checkout

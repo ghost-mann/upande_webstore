@@ -11,7 +11,7 @@
 <div class="ws-panel">
 	<div class="ws-panel-head">
 		<h3>{{ _("Ledger") }}</h3>
-		<form method="get" action="/portal/statement" class="d-flex align-items-center" style="gap:.5rem">
+		<form method="get" action="{{ webstore_prefix }}/portal/statement" class="d-flex align-items-center" style="gap:.5rem">
 			<input type="date" name="from" class="form-control form-control-sm" style="width:auto" value="{{ from_date }}" aria-label="{{ _('From date') }}">
 			<span class="text-muted">—</span>
 			<input type="date" name="to" class="form-control form-control-sm" style="width:auto" value="{{ to_date }}" aria-label="{{ _('To date') }}">
