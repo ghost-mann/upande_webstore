@@ -53,8 +53,8 @@
 				<a class="btn btn-sm btn-primary" href="/{{ p.route }}">{{ _("Choose length") }}</a>
 				{% else %}
 				{%- set most = (p.stock.qty | int) if p.stock and p.stock.qty is not none else none %}
-				{%- set first = p.bunch if (p.bunch or 1) > 1 else 10 %}
-				<input type="number" min="{{ p.bunch or 1 }}" step="{{ p.bunch or 1 }}" value="{{ [first, most] | min if most else first }}"{% if most %} max="{{ most }}"{% endif %} class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Stems') }}"{% if p.stock and not p.stock.in_stock %} disabled{% endif %}>
+				{%- set first = [(most // 2), 1] | max if most else 10 %}
+				<input type="number" min="1" step="1" value="{{ first }}"{% if most %} max="{{ most }}"{% endif %} class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Stems') }}" style="width:calc({{ [((most or 100) | string | length), 3] | max }}ch + 3.6rem);min-width:6.5rem"{% if p.stock and not p.stock.in_stock %} disabled{% endif %}>
 				<button class="btn btn-sm btn-primary" data-webstore-add-to-cart="{{ p.item }}"{% if p.stock and not p.stock.in_stock %} disabled aria-disabled="true"{% endif %}>{{ _("Add to cart") }}</button>
 				{% endif %}
 			</div>

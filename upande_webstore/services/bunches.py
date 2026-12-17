@@ -48,14 +48,12 @@ def _named_bunch(uom, factor):
 
 
 def assert_whole_bunches(item_code, qty, item_name=None):
-	bunch = stems_per_bunch(item_code)
-	if bunch > 1 and (cint(flt(qty)) != flt(qty) or cint(flt(qty)) % bunch):
+	"""A basket line is any whole number of stems the customer asks for: the bunches are made up when the order is
+	packed, never asked of the customer."""
+	if cint(flt(qty)) != flt(qty):
 		frappe.throw(
-			_("{0} is sold in bunches of {1} stems: order {1}, {2}, {3}…").format(
-				item_name or frappe.db.get_value("Item", item_code, "item_name") or item_code,
-				bunch,
-				bunch * 2,
-				bunch * 3,
+			_("{0}: order whole stems.").format(
+				item_name or frappe.db.get_value("Item", item_code, "item_name") or item_code
 			),
 			frappe.ValidationError,
 		)

@@ -237,12 +237,6 @@ def _box_view(cart):
 	return packing_summary(cart)
 
 
-def _stems_per_bunch(item_code):
-	from upande_webstore.services.bunches import stems_per_bunch
-
-	return stems_per_bunch(item_code)
-
-
 def serialize_cart(cart):
 	from upande_webstore.services import packing
 
@@ -275,7 +269,7 @@ def serialize_cart(cart):
 				"web_title": product_map.get(row.item_code, {}).get("web_title") or row.item_name,
 				"route": product_map.get(row.item_code, {}).get("route"),
 				"qty": row.qty,
-				"bunch": 1 if row.get("specification") else _stems_per_bunch(row.item_code),
+				"bunch": 1,
 				"rate": row.rate,
 				"amount": row.amount,
 				"specification": row.get("specification") or None,
@@ -324,10 +318,10 @@ def get_cart_count():
 @guard("cart")
 def add_item(item_code, qty=None):
 	_require_login()
-	from upande_webstore.services.bunches import assert_whole_bunches, stems_per_bunch
+	from upande_webstore.services.bunches import assert_whole_bunches
 
-	# no quantity (the wishlist's button): one bunch (one stem where the farm sells stems)
-	qty = frappe.utils.flt(qty) or stems_per_bunch(item_code)
+	# no quantity (the wishlist's button): one stem
+	qty = frappe.utils.flt(qty) or 1
 	if qty <= 0:
 		frappe.throw(_("Quantity must be positive."), frappe.ValidationError)
 	from upande_webstore.services.catalog import product_for_item
