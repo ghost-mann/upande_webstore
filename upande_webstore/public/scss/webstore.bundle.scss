@@ -1392,7 +1392,7 @@ select.form-control { border-radius: 999px; }
 	position: relative;
 	z-index: 1;
 }
-.ws-card-cart input[data-webstore-qty] { width: 4.4rem; flex: 0 0 auto; }
+.ws-card-cart input[data-webstore-qty] { min-width: 8ch; flex: 0 0 auto; }
 .ws-card-cart button, .ws-card-cart a.btn { flex: 1; }
 .ws-featured-flag {
 	position: absolute;
