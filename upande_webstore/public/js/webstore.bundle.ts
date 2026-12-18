@@ -184,12 +184,87 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 	}
 
 	/* ---------- shopping actions ---------- */
+	type StockNow = { item_code: string; in_stock: boolean; qty: number | null; low: boolean; label: string; long_label: string };
+	// what is left of a variety, shown at once on every card and product box selling it
+	function showStock(s: StockNow): void {
+		const most = Math.max(0, Math.floor(s.qty || 0));
+		document.querySelectorAll<HTMLElement>(`[data-webstore-add-to-cart="${CSS.escape(s.item_code)}"]`).forEach((add) => {
+			const scope = add.closest<HTMLElement>(".ws-card") || add.closest<HTMLElement>(".form-inline")?.parentElement || null;
+			if (!scope) return;
+			const flag = scope.querySelector<HTMLElement>(".ws-stock-flag");
+			if (flag) {
+				flag.classList.toggle("in", s.in_stock);
+				flag.classList.toggle("out", !s.in_stock);
+				flag.classList.toggle("low", !!s.low);
+				flag.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.label));
+			}
+			const badge = scope.querySelector<HTMLElement>(".ws-stock");
+			if (badge && !flag) {
+				badge.classList.toggle("in", s.in_stock);
+				badge.classList.toggle("out", !s.in_stock);
+				badge.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.long_label));
+			}
+			const box = scope.querySelector<HTMLInputElement>("[data-webstore-qty], #webstore-qty");
+			if (box && s.qty !== null) {
+				if (most > 0) {
+					box.max = String(most);
+					const half = String(Math.max(Math.floor(most / 2), 1));
+					box.defaultValue = half;
+					// a box the buyer is typing in keeps their number, only held to what is left
+					if (document.activeElement !== box) box.value = half;
+					else if (parseInt(box.value || "0", 10) > most) box.value = String(most);
+				}
+				box.disabled = !s.in_stock;
+			}
+			if (s.in_stock && (add as HTMLButtonElement).disabled && add.getAttribute("aria-disabled") === "true") {
+				(add as HTMLButtonElement).disabled = false;
+				add.removeAttribute("aria-disabled");
+			}
+			if (!s.in_stock) {
+				(add as HTMLButtonElement).disabled = true;
+				add.setAttribute("aria-disabled", "true");
+			}
+		});
+	}
+
+	// other buyers' baskets and orders: every open window follows them as they happen
+	const onPage = (): string[] => [...new Set([...document.querySelectorAll<HTMLElement>("[data-webstore-add-to-cart]")]
+		.map((b) => b.getAttribute("data-webstore-add-to-cart") || "").filter(Boolean))];
+	let pending = new Set<string>();
+	let timer: number | undefined;
+	function refreshStock(codes: string[]): void {
+		const here = new Set(onPage());
+		codes.filter((c) => here.has(c)).forEach((c) => pending.add(c));
+		if (!pending.size || timer) return;
+		timer = window.setTimeout(async () => {
+			const ask = [...pending];
+			pending = new Set();
+			timer = undefined;
+			try {
+				const now = await call<StockNow[]>("upande_webstore.api.cart.stock_now", { item_codes: JSON.stringify(ask) });
+				(now || []).forEach(showStock);
+			} catch (_) { /* the page keeps what it shows */ }
+		}, 300);
+	}
+	// the site opens its realtime socket once the page is ready: listen after that
+	const listen = () => {
+		const f = (window as any).frappe;
+		if (!f?.realtime?.on) return;
+		if (!f.realtime.socket) f.realtime.init?.((window as any).socketio_port, true);
+		f.realtime.on("webstore_stock", (m: { items?: string[] }) => refreshStock(m?.items || []));
+	};
+	const f0 = (window as any).frappe;
+	if (f0?.ready) f0.ready(() => setTimeout(listen, 0));
+	else window.addEventListener("load", listen, { once: true });
+	document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshStock(onPage()); });
+
 	async function addToCart(itemCode: string, qty?: number): Promise<void> {
 		if (isGuest()) return toLogin();
 		try {
-			const cart = await call<{ capped?: { added: number; in_basket: number } }>(
+			const cart = await call<{ capped?: { added: number; in_basket: number }; stock?: StockNow }>(
 				"upande_webstore.api.cart.add_item", qty ? { item_code: itemCode, qty } : { item_code: itemCode });
 			toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
+			if (cart?.stock) showStock(cart.stock);
 			refreshCartBadge();
 			if (drawer()?.open) openCart();
 		} catch (e) { toast((e as Error).message, true); }
@@ -241,6 +316,40 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 	}
 
 	/* ---------- global listeners ---------- */
+	/* ---------- stem and box quantities: whole numbers, digits only ---------- */
+	const QTY_INPUTS = "[data-webstore-qty], #webstore-qty, .webstore-cart-qty, [data-spec-item], [data-spec-boxes]";
+	const isQty = (el: EventTarget | null): el is HTMLInputElement =>
+		el instanceof HTMLInputElement && el.matches(QTY_INPUTS);
+	document.addEventListener("keydown", (e) => {
+		if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+		// letters, signs, the decimal point and the exponent never reach the box
+		if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+	});
+	document.addEventListener("paste", (e) => {
+		if (!isQty(e.target)) return;
+		const text = e.clipboardData?.getData("text") || "";
+		if (/[^0-9]/.test(text)) {
+			e.preventDefault();
+			const digits = text.replace(/[^0-9]/g, "");
+			if (digits) document.execCommand("insertText", false, digits);
+		}
+	});
+	// an add-to-basket box left empty (or at 0) goes back to half of what is in stock
+	document.addEventListener("focusout", (e) => {
+		const box = e.target;
+		if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty")) return;
+		if (parseInt(box.value || "0", 10) > 0) return;
+		const most = parseInt(box.max || "0", 10);
+		box.value = String(most > 0 ? Math.max(Math.floor(most / 2), 1) : parseInt(box.defaultValue || "10", 10) || 10);
+	});
+	document.addEventListener("input", (e) => {
+		if (!isQty(e.target)) return;
+		// a browser that lets text into a number box (or a dropped value): keep the digits
+		const box = e.target;
+		if (box.validity.badInput) box.value = "";
+		else if (/[^0-9]/.test(box.value)) box.value = box.value.replace(/[^0-9]/g, "");
+	});
+
 	document.addEventListener("click", async (event) => {
 		const target = event.target as HTMLElement;
 		const logout = target.closest("[data-webstore-logout]");
@@ -292,7 +401,7 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			const qtyInput =
 				card?.querySelector<HTMLInputElement>("[data-webstore-qty]") ||
 				(document.getElementById("webstore-qty") as HTMLInputElement | null);
-			addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseFloat(qtyInput?.value || "1"));
+			addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt(qtyInput?.value || "1", 10));
 			return;
 		}
 		const variantAdd = target.closest("#webstore-variant-add");

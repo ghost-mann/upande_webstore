@@ -318,10 +318,10 @@ def get_cart_count():
 @guard("cart")
 def add_item(item_code, qty=None):
 	_require_login()
-	from upande_webstore.services.bunches import assert_whole_bunches
+	from upande_webstore.services.bunches import assert_whole_bunches, whole_number
 
 	# no quantity (the wishlist's button): one stem
-	qty = frappe.utils.flt(qty) or 1
+	qty = whole_number(qty, default=1)
 	if qty <= 0:
 		frappe.throw(_("Quantity must be positive."), frappe.ValidationError)
 	from upande_webstore.services.catalog import product_for_item
@@ -357,14 +357,56 @@ def add_item(item_code, qty=None):
 	out = serialize_cart(cart)
 	if capped:
 		out["capped"] = {"item_code": item_code, "added": qty, "in_basket": new_qty}
+	out["stock"] = _stock_now(item_code)
 	return out
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+def stock_now(item_codes=None):
+	"""What the store shows now for each of `item_codes` (a page on screen), for this viewer: the page keeps up
+	as other buyers fill their baskets."""
+	from upande_webstore.services.catalog import product_for_item
+
+	if isinstance(item_codes, str):
+		item_codes = frappe.parse_json(item_codes)
+	codes = [c for c in dict.fromkeys(item_codes or []) if isinstance(c, str)][:200]
+	_forget_stock_reads()
+	return [_stock_now(c, fresh=False) for c in codes if product_for_item(c)]
+
+
+def _forget_stock_reads():
+	for cache in ("webstore_basket_holds", "webstore_my_basket"):
+		setattr(frappe.local, cache, None)
+
+
+def _stock_now(item_code, fresh=True):
+	"""What the store shows for `item_code` once this basket changed: the page updates in place, no refresh."""
+	from upande_webstore.services.stock import get_stock_info
+
+	if fresh:
+		# the request read stock and baskets before the change: read them again
+		_forget_stock_reads()
+	info = get_stock_info(item_code)
+	qty = int(info["qty"] or 0)
+	if not info["in_stock"]:
+		label = long_label = _("Out of stock")
+	elif info["low"]:
+		label = long_label = _("Only {0} left").format(qty)
+	elif info["show_qty"]:
+		label = "{0} · {1}".format(_("In stock"), qty)
+		long_label = "{0} · {1} {2}".format(_("In stock"), qty, _("available"))
+	else:
+		label = long_label = _("In stock")
+	return dict(info, item_code=item_code, label=label, long_label=long_label)
 
 
 @frappe.whitelist()
 @guard("cart")
 def update_qty(item_code, qty, specification=None):
 	_require_login()
-	qty = frappe.utils.flt(qty)
+	from upande_webstore.services.bunches import whole_number
+
+	qty = whole_number(qty, default=0)
 	if qty <= 0:
 		return remove_item(item_code, specification)
 	cart = _get_open_cart()

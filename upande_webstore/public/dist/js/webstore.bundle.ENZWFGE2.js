@@ -147,6 +147,75 @@
       hits.forEach((hit, index) => hit.classList.toggle("active", index === activeIndex));
       hits[activeIndex].scrollIntoView({ block: "nearest" });
     }
+    function showStock(s) {
+      const most = Math.max(0, Math.floor(s.qty || 0));
+      document.querySelectorAll(`[data-webstore-add-to-cart="${CSS.escape(s.item_code)}"]`).forEach((add) => {
+        const scope = add.closest(".ws-card") || add.closest(".form-inline")?.parentElement || null;
+        if (!scope) return;
+        const flag = scope.querySelector(".ws-stock-flag");
+        if (flag) {
+          flag.classList.toggle("in", s.in_stock);
+          flag.classList.toggle("out", !s.in_stock);
+          flag.classList.toggle("low", !!s.low);
+          flag.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.label));
+        }
+        const badge = scope.querySelector(".ws-stock");
+        if (badge && !flag) {
+          badge.classList.toggle("in", s.in_stock);
+          badge.classList.toggle("out", !s.in_stock);
+          badge.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.long_label));
+        }
+        const box = scope.querySelector("[data-webstore-qty], #webstore-qty");
+        if (box && s.qty !== null) {
+          if (most > 0) {
+            box.max = String(most);
+            const half = String(Math.max(Math.floor(most / 2), 1));
+            box.defaultValue = half;
+            if (document.activeElement !== box) box.value = half;
+            else if (parseInt(box.value || "0", 10) > most) box.value = String(most);
+          }
+          box.disabled = !s.in_stock;
+        }
+        if (s.in_stock && add.disabled && add.getAttribute("aria-disabled") === "true") {
+          add.disabled = false;
+          add.removeAttribute("aria-disabled");
+        }
+        if (!s.in_stock) {
+          add.disabled = true;
+          add.setAttribute("aria-disabled", "true");
+        }
+      });
+    }
+    const onPage = () => [...new Set([...document.querySelectorAll("[data-webstore-add-to-cart]")].map((b) => b.getAttribute("data-webstore-add-to-cart") || "").filter(Boolean))];
+    let pending = /* @__PURE__ */ new Set();
+    let timer;
+    function refreshStock(codes) {
+      const here = new Set(onPage());
+      codes.filter((c) => here.has(c)).forEach((c) => pending.add(c));
+      if (!pending.size || timer) return;
+      timer = window.setTimeout(async () => {
+        const ask = [...pending];
+        pending = /* @__PURE__ */ new Set();
+        timer = void 0;
+        try {
+          const now = await call("upande_webstore.api.cart.stock_now", { item_codes: JSON.stringify(ask) });
+          (now || []).forEach(showStock);
+        } catch (_) {
+        }
+      }, 300);
+    }
+    const listen = () => {
+      const f = window.frappe;
+      if (!f?.realtime?.on) return;
+      if (!f.realtime.socket) f.realtime.init?.(window.socketio_port, true);
+      f.realtime.on("webstore_stock", (m) => refreshStock(m?.items || []));
+    };
+    const f0 = window.frappe;
+    if (f0?.ready) f0.ready(() => setTimeout(listen, 0));
+    else window.addEventListener("load", listen, { once: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshStock(onPage());
+    });
     async function addToCart(itemCode, qty) {
       if (isGuest()) return toLogin();
       try {
@@ -155,6 +224,7 @@
           qty ? { item_code: itemCode, qty } : { item_code: itemCode }
         );
         toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
+        if (cart?.stock) showStock(cart.stock);
         refreshCartBadge();
         if (drawer()?.open) openCart();
       } catch (e) {
@@ -207,6 +277,34 @@
         toast(e.message, true);
       }
     }
+    const QTY_INPUTS = "[data-webstore-qty], #webstore-qty, .webstore-cart-qty, [data-spec-item], [data-spec-boxes]";
+    const isQty = (el) => el instanceof HTMLInputElement && el.matches(QTY_INPUTS);
+    document.addEventListener("keydown", (e) => {
+      if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+    });
+    document.addEventListener("paste", (e) => {
+      if (!isQty(e.target)) return;
+      const text = e.clipboardData?.getData("text") || "";
+      if (/[^0-9]/.test(text)) {
+        e.preventDefault();
+        const digits = text.replace(/[^0-9]/g, "");
+        if (digits) document.execCommand("insertText", false, digits);
+      }
+    });
+    document.addEventListener("focusout", (e) => {
+      const box = e.target;
+      if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty")) return;
+      if (parseInt(box.value || "0", 10) > 0) return;
+      const most = parseInt(box.max || "0", 10);
+      box.value = String(most > 0 ? Math.max(Math.floor(most / 2), 1) : parseInt(box.defaultValue || "10", 10) || 10);
+    });
+    document.addEventListener("input", (e) => {
+      if (!isQty(e.target)) return;
+      const box = e.target;
+      if (box.validity.badInput) box.value = "";
+      else if (/[^0-9]/.test(box.value)) box.value = box.value.replace(/[^0-9]/g, "");
+    });
     document.addEventListener("click", async (event) => {
       const target = event.target;
       const logout = target.closest("[data-webstore-logout]");
@@ -265,7 +363,7 @@
       if (add) {
         const card = add.closest(".ws-card");
         const qtyInput = card?.querySelector("[data-webstore-qty]") || document.getElementById("webstore-qty");
-        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseFloat(qtyInput?.value || "1"));
+        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt(qtyInput?.value || "1", 10));
         return;
       }
       const variantAdd = target.closest("#webstore-variant-add");
@@ -633,4 +731,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.ZG3ERNMO.js.map
+//# sourceMappingURL=webstore.bundle.ENZWFGE2.js.map

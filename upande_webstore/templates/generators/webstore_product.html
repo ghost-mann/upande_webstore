@@ -55,7 +55,7 @@
 			{% if webstore_features.cart %}
 			<div class="form-inline mb-3">
 				{%- set most = stock.qty | int if stock.qty is not none else 0 %}
-				<input type="number" min="1" step="1" value="{{ [(most // 2), 1] | max if most else 10 }}"{% if most %} max="{{ most }}"{% endif %} class="form-control mr-2" id="webstore-qty" style="width:calc({{ [((most or 100) | string | length), 3] | max }}ch + 3.6rem);min-width:6.5rem" aria-label="{{ _('Stems') }}">
+				<input type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="{{ [(most // 2), 1] | max if most else 10 }}"{% if most %} max="{{ most }}"{% endif %} class="form-control mr-2" id="webstore-qty" style="width:calc({{ [((most or 100) | string | length), 3] | max }}ch + 3.6rem);min-width:6.5rem" aria-label="{{ _('Stems') }}">
 				<button class="btn btn-primary" data-webstore-add-to-cart="{{ item }}">{{ _("Add to cart") }}</button>
 			</div>
 			{% endif %}

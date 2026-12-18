@@ -302,6 +302,44 @@ body {
   opacity: 0.35;
   pointer-events: none;
 }
+.ws-busy {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ws-busy > .ws-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.28);
+  transition: width 0.25s ease-out;
+  pointer-events: none;
+}
+.ws-busy > .ws-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent);
+  animation: ws-progress-sheen 1.1s linear infinite;
+}
+@keyframes ws-progress-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.ws-held {
+  pointer-events: none;
+}
 body > .page-content-wrapper {
   flex: 1 0 auto;
   width: 100%;
@@ -3244,4 +3282,4 @@ html.ws-full .ws-portal {
 .d-none {
   display: none !important;
 }
-/*# sourceMappingURL=webstore.bundle.KO56HV5S.css.map */
+/*# sourceMappingURL=webstore.bundle.4RQY6KNW.css.map */
