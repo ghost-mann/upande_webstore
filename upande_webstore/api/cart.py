@@ -361,13 +361,31 @@ def add_item(item_code, qty=None):
 	return out
 
 
-def _stock_now(item_code):
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+def stock_now(item_codes=None):
+	"""What the store shows now for each of `item_codes` (a page on screen), for this viewer: the page keeps up
+	as other buyers fill their baskets."""
+	from upande_webstore.services.catalog import product_for_item
+
+	if isinstance(item_codes, str):
+		item_codes = frappe.parse_json(item_codes)
+	codes = [c for c in dict.fromkeys(item_codes or []) if isinstance(c, str)][:200]
+	_forget_stock_reads()
+	return [_stock_now(c, fresh=False) for c in codes if product_for_item(c)]
+
+
+def _forget_stock_reads():
+	for cache in ("webstore_basket_holds", "webstore_my_basket"):
+		setattr(frappe.local, cache, None)
+
+
+def _stock_now(item_code, fresh=True):
 	"""What the store shows for `item_code` once this basket changed: the page updates in place, no refresh."""
 	from upande_webstore.services.stock import get_stock_info
 
-	# the request read stock and baskets before the change: read them again
-	for cache in ("webstore_basket_holds", "webstore_my_basket"):
-		setattr(frappe.local, cache, None)
+	if fresh:
+		# the request read stock and baskets before the change: read them again
+		_forget_stock_reads()
 	info = get_stock_info(item_code)
 	qty = int(info["qty"] or 0)
 	if not info["in_stock"]:

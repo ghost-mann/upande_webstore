@@ -169,9 +169,16 @@
         if (box && s.qty !== null) {
           if (most > 0) {
             box.max = String(most);
-            box.value = String(Math.max(Math.floor(most / 2), 1));
+            const half = String(Math.max(Math.floor(most / 2), 1));
+            box.defaultValue = half;
+            if (document.activeElement !== box) box.value = half;
+            else if (parseInt(box.value || "0", 10) > most) box.value = String(most);
           }
           box.disabled = !s.in_stock;
+        }
+        if (s.in_stock && add.disabled && add.getAttribute("aria-disabled") === "true") {
+          add.disabled = false;
+          add.removeAttribute("aria-disabled");
         }
         if (!s.in_stock) {
           add.disabled = true;
@@ -179,6 +186,36 @@
         }
       });
     }
+    const onPage = () => [...new Set([...document.querySelectorAll("[data-webstore-add-to-cart]")].map((b) => b.getAttribute("data-webstore-add-to-cart") || "").filter(Boolean))];
+    let pending = /* @__PURE__ */ new Set();
+    let timer;
+    function refreshStock(codes) {
+      const here = new Set(onPage());
+      codes.filter((c) => here.has(c)).forEach((c) => pending.add(c));
+      if (!pending.size || timer) return;
+      timer = window.setTimeout(async () => {
+        const ask = [...pending];
+        pending = /* @__PURE__ */ new Set();
+        timer = void 0;
+        try {
+          const now = await call("upande_webstore.api.cart.stock_now", { item_codes: JSON.stringify(ask) });
+          (now || []).forEach(showStock);
+        } catch (_) {
+        }
+      }, 300);
+    }
+    const listen = () => {
+      const f = window.frappe;
+      if (!f?.realtime?.on) return;
+      if (!f.realtime.socket) f.realtime.init?.(window.socketio_port, true);
+      f.realtime.on("webstore_stock", (m) => refreshStock(m?.items || []));
+    };
+    const f0 = window.frappe;
+    if (f0?.ready) f0.ready(() => setTimeout(listen, 0));
+    else window.addEventListener("load", listen, { once: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshStock(onPage());
+    });
     async function addToCart(itemCode, qty) {
       if (isGuest()) return toLogin();
       try {
@@ -694,4 +731,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.6HWAJCGA.js.map
+//# sourceMappingURL=webstore.bundle.ENZWFGE2.js.map

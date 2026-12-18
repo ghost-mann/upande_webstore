@@ -200,8 +200,17 @@ doc_events = {
 		"before_insert": "upande_webstore.services.conversion.carry_webstore_fields",
 		# stock allocation follows each webstore order as it stands; on_change
 		# also fires on db_set, which is how ERPNext sets status
-		"on_change": "upande_webstore.services.allocation.on_change",
+		"on_change": [
+			"upande_webstore.services.allocation.on_change",
+			# every open storefront window shows the stems it took or freed
+			"upande_webstore.services.live_stock.order_changed",
+		],
 		"on_trash": "upande_webstore.services.allocation.on_trash",
+	},
+	# a basket's stems leave (or come back to) what every other open window shows
+	"Webstore Cart": {
+		"on_update": "upande_webstore.services.live_stock.cart_changed",
+		"on_trash": "upande_webstore.services.live_stock.cart_changed",
 	},
 	"Quotation": {
 		"on_change": "upande_webstore.services.allocation.on_change",

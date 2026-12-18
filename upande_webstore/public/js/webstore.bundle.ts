@@ -208,9 +208,17 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			if (box && s.qty !== null) {
 				if (most > 0) {
 					box.max = String(most);
-					box.value = String(Math.max(Math.floor(most / 2), 1));
+					const half = String(Math.max(Math.floor(most / 2), 1));
+					box.defaultValue = half;
+					// a box the buyer is typing in keeps their number, only held to what is left
+					if (document.activeElement !== box) box.value = half;
+					else if (parseInt(box.value || "0", 10) > most) box.value = String(most);
 				}
 				box.disabled = !s.in_stock;
+			}
+			if (s.in_stock && (add as HTMLButtonElement).disabled && add.getAttribute("aria-disabled") === "true") {
+				(add as HTMLButtonElement).disabled = false;
+				add.removeAttribute("aria-disabled");
 			}
 			if (!s.in_stock) {
 				(add as HTMLButtonElement).disabled = true;
@@ -218,6 +226,37 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			}
 		});
 	}
+
+	// other buyers' baskets and orders: every open window follows them as they happen
+	const onPage = (): string[] => [...new Set([...document.querySelectorAll<HTMLElement>("[data-webstore-add-to-cart]")]
+		.map((b) => b.getAttribute("data-webstore-add-to-cart") || "").filter(Boolean))];
+	let pending = new Set<string>();
+	let timer: number | undefined;
+	function refreshStock(codes: string[]): void {
+		const here = new Set(onPage());
+		codes.filter((c) => here.has(c)).forEach((c) => pending.add(c));
+		if (!pending.size || timer) return;
+		timer = window.setTimeout(async () => {
+			const ask = [...pending];
+			pending = new Set();
+			timer = undefined;
+			try {
+				const now = await call<StockNow[]>("upande_webstore.api.cart.stock_now", { item_codes: JSON.stringify(ask) });
+				(now || []).forEach(showStock);
+			} catch (_) { /* the page keeps what it shows */ }
+		}, 300);
+	}
+	// the site opens its realtime socket once the page is ready: listen after that
+	const listen = () => {
+		const f = (window as any).frappe;
+		if (!f?.realtime?.on) return;
+		if (!f.realtime.socket) f.realtime.init?.((window as any).socketio_port, true);
+		f.realtime.on("webstore_stock", (m: { items?: string[] }) => refreshStock(m?.items || []));
+	};
+	const f0 = (window as any).frappe;
+	if (f0?.ready) f0.ready(() => setTimeout(listen, 0));
+	else window.addEventListener("load", listen, { once: true });
+	document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshStock(onPage()); });
 
 	async function addToCart(itemCode: string, qty?: number): Promise<void> {
 		if (isGuest()) return toLogin();
