@@ -54,9 +54,34 @@ def _available_qty(item_code):
 	# an app answering the `webstore_stock_qty` hook says what is really there
 	# to sell (a packhouse: the stems on its shelves); else the warehouses' Bins
 	hooks = frappe.get_hooks("webstore_stock_qty") or []
-	if hooks:
-		return max(0.0, flt(frappe.get_attr(hooks[-1])(item_code)))
-	return _bin_qty(item_code)
+	there = flt(frappe.get_attr(hooks[-1])(item_code)) if hooks else _bin_qty(item_code)
+	# less what other buyers have in their baskets
+	return max(0.0, there - flt(_held_by_other_baskets().get(item_code)))
+
+
+# a basket holds its stems this long after its buyer last changed it
+BASKET_HOLD_HOURS = 2
+
+
+def _held_by_other_baskets():
+	"""{item_code: stems} in the open baskets of other users changed in the last BASKET_HOLD_HOURS, read once a
+	request."""
+	held = getattr(frappe.local, "webstore_basket_holds", None)
+	if held is None:
+		rows = frappe.db.sql(
+			"""SELECT ci.item_code, SUM(ci.qty)
+			   FROM `tabWebstore Cart Item` ci
+			   INNER JOIN `tabWebstore Cart` c ON c.name = ci.parent
+			   WHERE c.status = 'Open' AND c.user != %(user)s
+			     AND c.modified >= %(since)s
+			   GROUP BY ci.item_code""",
+			{
+				"user": frappe.session.user,
+				"since": frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-BASKET_HOLD_HOURS),
+			},
+		)
+		held = frappe.local.webstore_basket_holds = {code: flt(qty) for code, qty in rows}
+	return held
 
 
 def _bin_qty(item_code):
