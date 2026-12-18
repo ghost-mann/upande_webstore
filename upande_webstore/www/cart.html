@@ -299,7 +299,27 @@ document.addEventListener("click", async (e) => {
 			return;
 		}
 		const buttons = document.querySelectorAll("#webstore-place-order, #webstore-create-order");
-		buttons.forEach((b) => (b.disabled = true));
+		if (e.target.classList.contains("ws-busy")) return;
+		// the clicked button fills as the order goes through; nothing is greyed out
+		const busy = (() => {
+			const btn = e.target, bar = document.createElement("span");
+			bar.className = "ws-progress";
+			btn.appendChild(bar);
+			btn.classList.add("ws-busy");
+			btn.setAttribute("aria-busy", "true");
+			buttons.forEach((b) => b !== btn && b.classList.add("ws-held"));
+			let p = 0;
+			const tick = setInterval(() => { p += (92 - p) * 0.07; bar.style.width = p + "%"; }, 150);
+			const end = () => {
+				clearInterval(tick);
+				buttons.forEach((b) => b.classList.remove("ws-held"));
+				btn.removeAttribute("aria-busy");
+			};
+			return {
+				done: () => new Promise((resolve) => { end(); bar.style.width = "100%"; setTimeout(resolve, 350); }),
+				fail: () => { end(); bar.remove(); btn.classList.remove("ws-busy"); },
+			};
+		})();
 		try {
 			const result = await window.webstore.call("upande_webstore.api.checkout.place_order", {
 				address_name: document.getElementById("webstore-address").value || null,
@@ -310,6 +330,7 @@ document.addEventListener("click", async (e) => {
 				dropoff_points: (document.getElementById("webstore-dropoff") || {}).value || null,
 				delivery_point: (document.getElementById("webstore-delivery-point") || {}).value || null,
 			});
+			await busy.done();
 			const ordered = result.doctype === "Sales Order";
 			document.getElementById("webstore-checkout-message").textContent = !ordered
 				? "{{ _('Quotation requested! Our team will review it shortly.') }}"
@@ -335,7 +356,7 @@ document.addEventListener("click", async (e) => {
 			window.webstore.refreshCartBadge();
 		} catch (err) {
 			window.webstore.toast(err.message, true);
-			buttons.forEach((b) => (b.disabled = false));
+			busy.fail();
 			// ordered meanwhile from another tab or device: show the basket as it is now
 			try {
 				const now = await window.webstore.call("upande_webstore.api.cart.get_cart");

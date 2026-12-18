@@ -239,6 +239,12 @@ html, body { height: auto; }
 	margin-bottom: .75rem;
 }
 .ws-drawer-line.ws-removing, [data-cart-row].ws-removing { opacity: .35; pointer-events: none; }
+// checkout: the button fills while the order goes through
+.ws-busy { position: relative; overflow: hidden; pointer-events: none; }
+.ws-busy > .ws-progress { position: absolute; top: 0; left: 0; bottom: 0; width: 0; background: rgba(255, 255, 255, .28); transition: width .25s ease-out; pointer-events: none; }
+.ws-busy > .ws-progress::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: ws-progress-sheen 1.1s linear infinite; }
+@keyframes ws-progress-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.ws-held { pointer-events: none; }
 body > .page-content-wrapper { flex: 1 0 auto; width: 100%; }
 body > * { flex-shrink: 0; }
 h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
