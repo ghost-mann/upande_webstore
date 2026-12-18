@@ -259,6 +259,14 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			if (digits) document.execCommand("insertText", false, digits);
 		}
 	});
+	// an add-to-basket box left empty (or at 0) goes back to half of what is in stock
+	document.addEventListener("focusout", (e) => {
+		const box = e.target;
+		if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty")) return;
+		if (parseInt(box.value || "0", 10) > 0) return;
+		const most = parseInt(box.max || "0", 10);
+		box.value = String(most > 0 ? Math.max(Math.floor(most / 2), 1) : parseInt(box.defaultValue || "10", 10) || 10);
+	});
 	document.addEventListener("input", (e) => {
 		if (!isQty(e.target)) return;
 		// a browser that lets text into a number box (or a dropped value): keep the digits

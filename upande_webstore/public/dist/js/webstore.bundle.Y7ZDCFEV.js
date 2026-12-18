@@ -222,6 +222,13 @@
         if (digits) document.execCommand("insertText", false, digits);
       }
     });
+    document.addEventListener("focusout", (e) => {
+      const box = e.target;
+      if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty")) return;
+      if (parseInt(box.value || "0", 10) > 0) return;
+      const most = parseInt(box.max || "0", 10);
+      box.value = String(most > 0 ? Math.max(Math.floor(most / 2), 1) : parseInt(box.defaultValue || "10", 10) || 10);
+    });
     document.addEventListener("input", (e) => {
       if (!isQty(e.target)) return;
       const box = e.target;
@@ -654,4 +661,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.KO757GY6.js.map
+//# sourceMappingURL=webstore.bundle.Y7ZDCFEV.js.map
