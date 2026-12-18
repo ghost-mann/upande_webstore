@@ -5,7 +5,7 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-07-20 00:00:01.000000",
- "modified": "2026-12-17 04:00:00.000000",
+ "modified": "2026-12-18 12:30:00.000000",
  "owner": "Administrator",
  "field_order": [
   "general_tab",
@@ -169,6 +169,8 @@
   "stock_allocation_section",
   "enable_stock_allocation",
   "low_stock_threshold",
+  "basket_sharing",
+  "basket_hold_hours",
   "stock_allocation_cb",
   "stock_allocation_help",
   "stock_allocations_section",
@@ -1164,6 +1166,20 @@
    "label": "Low Stock Threshold",
    "default": "0",
    "description": "With Stock Display set to Low Stock Warning, the store shows \"Only N left\" at or below this many stems, and \"In stock\" above it."
+  },
+  {
+   "fieldname": "basket_sharing",
+   "fieldtype": "Select",
+   "label": "Stock Short of Baskets",
+   "options": "Share Equally\nFirst Come",
+   "default": "Share Equally"
+  },
+  {
+   "fieldname": "basket_hold_hours",
+   "fieldtype": "Int",
+   "label": "Basket Hold (Hours)",
+   "default": "2",
+   "non_negative": 1
   },
   {
    "fieldname": "stock_allocation_cb",

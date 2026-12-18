@@ -55,32 +55,73 @@ def _available_qty(item_code):
 	# to sell (a packhouse: the stems on its shelves); else the warehouses' Bins
 	hooks = frappe.get_hooks("webstore_stock_qty") or []
 	there = flt(frappe.get_attr(hooks[-1])(item_code)) if hooks else _bin_qty(item_code)
-	# less what other buyers have in their baskets
-	return max(0.0, there - flt(_held_by_other_baskets().get(item_code)))
+	# less what other buyers' baskets hold of it
+	shares = basket_shares(item_code, there)
+	me = frappe.session.user
+	return max(0.0, there - sum(stems for user, stems in shares.items() if user != me))
 
 
-# a basket holds its stems this long after its buyer last changed it
-BASKET_HOLD_HOURS = 2
+def basket_shares(item_code, there):
+	"""{user: stems} each open basket holds of `item_code` out of the `there` stems in stock. While stock covers
+	them every basket holds all it asks; short of them, Webstore Settings > Stock Short of Baskets splits the
+	stock: Share Equally (each basket an equal part, never more than it asks, an odd stem to the first to add
+	the variety) or First Come (in the order the variety was added)."""
+	wants = _basket_wants().get(item_code) or []
+	there = max(0, int(flt(there)))
+	if sum(w for _u, w in wants) <= there:
+		return {u: w for u, w in wants}
+	if (get_settings().get("basket_sharing") or "Share Equally") == "First Come":
+		shares, left = {}, there
+		for user, want in wants:
+			shares[user] = min(want, left)
+			left -= shares[user]
+		return shares
+	return share_equally(wants, there)
 
 
-def _held_by_other_baskets():
-	"""{item_code: stems} in the open baskets of other users changed in the last BASKET_HOLD_HOURS, read once a
-	request."""
+def share_equally(wants, there):
+	"""{user: stems}: `there` stems split equally over [(user, want), ...] (first come first), none more than it
+	wants; what one does not need goes to the rest, and stems that do not divide go one each to the first."""
+	shares = {u: 0 for u, _w in wants}
+	want = dict(wants)
+	left = there
+	active = [u for u, w in wants if w > 0]
+	while left > 0 and active:
+		each = left // len(active)
+		if not each:
+			for u in active[:left]:
+				shares[u] += 1
+			break
+		for u in active:
+			give = min(each, want[u] - shares[u])
+			shares[u] += give
+			left -= give
+		active = [u for u in active if shares[u] < want[u]]
+	return shares
+
+
+def _basket_wants():
+	"""{item_code: [(user, stems), ...]} in the open baskets changed within Webstore Settings > Basket Hold
+	(Hours), first to add the variety first; read once a request."""
 	held = getattr(frappe.local, "webstore_basket_holds", None)
 	if held is None:
-		rows = frappe.db.sql(
-			"""SELECT ci.item_code, SUM(ci.qty)
-			   FROM `tabWebstore Cart Item` ci
-			   INNER JOIN `tabWebstore Cart` c ON c.name = ci.parent
-			   WHERE c.status = 'Open' AND c.user != %(user)s
-			     AND c.modified >= %(since)s
-			   GROUP BY ci.item_code""",
-			{
-				"user": frappe.session.user,
-				"since": frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-BASKET_HOLD_HOURS),
-			},
-		)
-		held = frappe.local.webstore_basket_holds = {code: flt(qty) for code, qty in rows}
+		hours = get_settings().get("basket_hold_hours")
+		hours = 2 if hours in (None, "") else int(flt(hours))
+		rows = []
+		if hours > 0:
+			rows = frappe.db.sql(
+				"""SELECT ci.item_code, c.user, SUM(ci.qty), MIN(ci.creation) AS added
+				   FROM `tabWebstore Cart Item` ci
+				   INNER JOIN `tabWebstore Cart` c ON c.name = ci.parent
+				   WHERE c.status = 'Open' AND c.modified >= %(since)s AND ci.qty > 0
+				   GROUP BY ci.item_code, c.user
+				   ORDER BY added""",
+				{"since": frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-hours)},
+			)
+		held = {}
+		for code, user, qty, _added in rows:
+			held.setdefault(code, []).append((user, int(flt(qty))))
+		frappe.local.webstore_basket_holds = held
 	return held
 
 
