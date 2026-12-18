@@ -207,6 +207,27 @@
         toast(e.message, true);
       }
     }
+    const QTY_INPUTS = "[data-webstore-qty], #webstore-qty, .webstore-cart-qty, [data-spec-item], [data-spec-boxes]";
+    const isQty = (el) => el instanceof HTMLInputElement && el.matches(QTY_INPUTS);
+    document.addEventListener("keydown", (e) => {
+      if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+    });
+    document.addEventListener("paste", (e) => {
+      if (!isQty(e.target)) return;
+      const text = e.clipboardData?.getData("text") || "";
+      if (/[^0-9]/.test(text)) {
+        e.preventDefault();
+        const digits = text.replace(/[^0-9]/g, "");
+        if (digits) document.execCommand("insertText", false, digits);
+      }
+    });
+    document.addEventListener("input", (e) => {
+      if (!isQty(e.target)) return;
+      const box = e.target;
+      if (box.validity.badInput) box.value = "";
+      else if (/[^0-9]/.test(box.value)) box.value = box.value.replace(/[^0-9]/g, "");
+    });
     document.addEventListener("click", async (event) => {
       const target = event.target;
       const logout = target.closest("[data-webstore-logout]");
@@ -265,7 +286,7 @@
       if (add) {
         const card = add.closest(".ws-card");
         const qtyInput = card?.querySelector("[data-webstore-qty]") || document.getElementById("webstore-qty");
-        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseFloat(qtyInput?.value || "1"));
+        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt(qtyInput?.value || "1", 10));
         return;
       }
       const variantAdd = target.closest("#webstore-variant-add");
@@ -633,4 +654,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.ZG3ERNMO.js.map
+//# sourceMappingURL=webstore.bundle.KO757GY6.js.map

@@ -318,10 +318,10 @@ def get_cart_count():
 @guard("cart")
 def add_item(item_code, qty=None):
 	_require_login()
-	from upande_webstore.services.bunches import assert_whole_bunches
+	from upande_webstore.services.bunches import assert_whole_bunches, whole_number
 
 	# no quantity (the wishlist's button): one stem
-	qty = frappe.utils.flt(qty) or 1
+	qty = whole_number(qty, default=1)
 	if qty <= 0:
 		frappe.throw(_("Quantity must be positive."), frappe.ValidationError)
 	from upande_webstore.services.catalog import product_for_item
@@ -364,7 +364,9 @@ def add_item(item_code, qty=None):
 @guard("cart")
 def update_qty(item_code, qty, specification=None):
 	_require_login()
-	qty = frappe.utils.flt(qty)
+	from upande_webstore.services.bunches import whole_number
+
+	qty = whole_number(qty, default=0)
 	if qty <= 0:
 		return remove_item(item_code, specification)
 	cart = _get_open_cart()

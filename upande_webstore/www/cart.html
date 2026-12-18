@@ -30,7 +30,7 @@
 				<td>{% if row.route %}<a href="/{{ row.route }}">{{ row.web_title | e }}</a>{% else %}{{ row.item_name | e }}{% endif %}
 					{% if row.specification %}<br><small class="text-muted">{{ _("Specification") }}: {{ row.specification | e }}</small>{% endif %}</td>
 				{%- set whole = row.qty | int -%}
-				<td><input type="number" min="0" step="1" class="form-control form-control-sm webstore-cart-qty" data-item="{{ row.item_code | e }}" value="{{ whole if whole == row.qty else row.qty }}" style="width:100%"></td>
+				<td><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="1" class="form-control form-control-sm webstore-cart-qty" data-item="{{ row.item_code | e }}" value="{{ whole if whole == row.qty else row.qty }}" style="width:100%"></td>
 				{% if cart.boxes %}
 				<td>
 					{% if row.box_fixed %}
@@ -255,7 +255,7 @@ document.addEventListener("change", async (e) => {
 	if (!e.target.matches(".webstore-cart-qty")) return;
 	try {
 		await window.webstore.call("upande_webstore.api.cart.update_qty",
-			{ item_code: e.target.dataset.item, specification: specOf(e.target), qty: parseFloat(e.target.value || "0") });
+			{ item_code: e.target.dataset.item, specification: specOf(e.target), qty: parseInt(e.target.value || "0", 10) });
 		window.location.reload();
 	} catch (err) { window.webstore.toast(err.message, true); }
 });

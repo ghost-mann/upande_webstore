@@ -241,6 +241,32 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 	}
 
 	/* ---------- global listeners ---------- */
+	/* ---------- stem and box quantities: whole numbers, digits only ---------- */
+	const QTY_INPUTS = "[data-webstore-qty], #webstore-qty, .webstore-cart-qty, [data-spec-item], [data-spec-boxes]";
+	const isQty = (el: EventTarget | null): el is HTMLInputElement =>
+		el instanceof HTMLInputElement && el.matches(QTY_INPUTS);
+	document.addEventListener("keydown", (e) => {
+		if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+		// letters, signs, the decimal point and the exponent never reach the box
+		if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+	});
+	document.addEventListener("paste", (e) => {
+		if (!isQty(e.target)) return;
+		const text = e.clipboardData?.getData("text") || "";
+		if (/[^0-9]/.test(text)) {
+			e.preventDefault();
+			const digits = text.replace(/[^0-9]/g, "");
+			if (digits) document.execCommand("insertText", false, digits);
+		}
+	});
+	document.addEventListener("input", (e) => {
+		if (!isQty(e.target)) return;
+		// a browser that lets text into a number box (or a dropped value): keep the digits
+		const box = e.target;
+		if (box.validity.badInput) box.value = "";
+		else if (/[^0-9]/.test(box.value)) box.value = box.value.replace(/[^0-9]/g, "");
+	});
+
 	document.addEventListener("click", async (event) => {
 		const target = event.target as HTMLElement;
 		const logout = target.closest("[data-webstore-logout]");
@@ -292,7 +318,7 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 			const qtyInput =
 				card?.querySelector<HTMLInputElement>("[data-webstore-qty]") ||
 				(document.getElementById("webstore-qty") as HTMLInputElement | null);
-			addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseFloat(qtyInput?.value || "1"));
+			addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt(qtyInput?.value || "1", 10));
 			return;
 		}
 		const variantAdd = target.closest("#webstore-variant-add");

@@ -62,18 +62,22 @@ def add_spec(specification, boxes=None, lines=None):
 	spec = _spec_or_throw(specification)
 
 	if spec.mode == specs.BY_BOX:
-		count = cint(boxes)
+		from upande_webstore.services.bunches import whole_number
+
+		count = whole_number(boxes, default=0)
 		if count <= 0:
 			frappe.throw(_("Enter at least one box."), frappe.ValidationError)
 		wanted = [{"item_code": spec.item_codes[0], "qty": count * spec.pack_rate}]
 	else:
 		if isinstance(lines, str):
 			lines = json.loads(lines or "[]")
+		from upande_webstore.services.bunches import whole_number
+
 		wanted = [
-			{"item_code": line.get("item_code"), "qty": flt(line.get("qty"))}
+			{"item_code": line.get("item_code"), "qty": whole_number(line.get("qty"), default=0)}
 			for line in (lines or [])
-			if flt(line.get("qty")) > 0
 		]
+		wanted = [line for line in wanted if line["qty"] > 0]
 		if not wanted:
 			frappe.throw(_("Enter a quantity for at least one variety."), frappe.ValidationError)
 

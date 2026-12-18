@@ -54,7 +54,7 @@
 				{% else %}
 				{%- set most = (p.stock.qty | int) if p.stock and p.stock.qty is not none else none %}
 				{%- set first = [(most // 2), 1] | max if most else 10 %}
-				<input type="number" min="1" step="1" value="{{ first }}"{% if most %} max="{{ most }}"{% endif %} class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Stems') }}" style="width:calc({{ [((most or 100) | string | length), 3] | max }}ch + 3.6rem);min-width:6.5rem"{% if p.stock and not p.stock.in_stock %} disabled{% endif %}>
+				<input type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="{{ first }}"{% if most %} max="{{ most }}"{% endif %} class="form-control form-control-sm" data-webstore-qty aria-label="{{ _('Stems') }}" style="width:calc({{ [((most or 100) | string | length), 3] | max }}ch + 3.6rem);min-width:6.5rem"{% if p.stock and not p.stock.in_stock %} disabled{% endif %}>
 				<button class="btn btn-sm btn-primary" data-webstore-add-to-cart="{{ p.item }}"{% if p.stock and not p.stock.in_stock %} disabled aria-disabled="true"{% endif %}>{{ _("Add to cart") }}</button>
 				{% endif %}
 			</div>
@@ -78,7 +78,7 @@
 					<span class="ws-price-note">{{ _("per box") }} · {{ frappe.utils.fmt_money(first.rate, currency=first.currency) }} {{ _("per stem") }}</span></span>
 			</div>
 			<div class="ws-card-cart">
-				<input type="number" min="1" step="1" value="1" class="form-control form-control-sm" data-spec-boxes aria-label="{{ _('Boxes') }}">
+				<input type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="1" class="form-control form-control-sm" data-spec-boxes aria-label="{{ _('Boxes') }}">
 				<button class="btn btn-sm btn-primary" data-spec-add>{{ _("Add boxes") }}</button>
 			</div>
 			{% else %}
@@ -95,7 +95,7 @@
 					<td>{{ line.colour | e }}</td>
 					<td>{{ line.item_name | e }}</td>
 					<td class="text-right">{{ frappe.utils.fmt_money(line.rate, currency=line.currency) }}</td>
-					<td><input type="number" min="0" step="{{ spec.pack_rate or 1 }}" value="0" class="form-control form-control-sm" data-spec-item="{{ line.item_code | e }}" aria-label="{{ _('Stems of {0}').format(line.item_name | e) }}"></td>
+					<td><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="{{ spec.pack_rate or 1 }}" value="0" class="form-control form-control-sm" data-spec-item="{{ line.item_code | e }}" aria-label="{{ _('Stems of {0}').format(line.item_name | e) }}"></td>
 				</tr>
 				{% endfor %}
 				</tbody>
@@ -422,7 +422,7 @@ document.addEventListener("click", async (e) => {
 		args.boxes = parseInt(card.querySelector("[data-spec-boxes]").value || "0", 10);
 	} else {
 		args.lines = [...card.querySelectorAll("[data-spec-item]")]
-			.map((input) => ({ item_code: input.dataset.specItem, qty: parseFloat(input.value || "0") }))
+			.map((input) => ({ item_code: input.dataset.specItem, qty: parseInt(input.value || "0", 10) }))
 			.filter((line) => line.qty > 0);
 	}
 	button.disabled = true;

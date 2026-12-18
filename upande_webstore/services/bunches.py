@@ -57,3 +57,24 @@ def assert_whole_bunches(item_code, qty, item_name=None):
 			),
 			frappe.ValidationError,
 		)
+
+
+def whole_number(value, default=None):
+	"""`value` as a whole number of stems (or boxes): digits only, or a number with nothing after the point.
+	Anything else -- letters, a fraction, an empty box -- is refused, never read as 0 or 1. Blank gives `default`."""
+	if value is None or (isinstance(value, str) and not value.strip()):
+		if default is None:
+			frappe.throw(_("Enter a whole number."), frappe.ValidationError)
+		return default
+	if isinstance(value, bool):
+		frappe.throw(_("Enter a whole number."), frappe.ValidationError)
+	if isinstance(value, int):
+		return value
+	if isinstance(value, float):
+		if value.is_integer():
+			return int(value)
+		frappe.throw(_("Enter a whole number."), frappe.ValidationError)
+	text = str(value).strip()
+	if re.fullmatch(r"-?\d+(\.0*)?", text):
+		return int(float(text))
+	frappe.throw(_("Enter a whole number."), frappe.ValidationError)
