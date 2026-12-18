@@ -48,7 +48,8 @@ def place_order(
 	if not cart or not cart.items:
 		frappe.throw(_("Your cart is empty."), frappe.ValidationError)
 
-	_assert_available(cart)
+	# what is no longer in stock is cut from the basket, never a reason the order cannot be placed
+	trimmed = _fit_to_stock(cart, shipping_date)
 	_assert_whole_bunches(cart)
 	allocation.lock_and_check((row.item_code, row.qty) for row in cart.items)
 	_assert_packable(cart)
@@ -110,13 +111,48 @@ def place_order(
 
 	_notify_sales_team(doc)
 
-	result = {"doctype": doc.doctype, "name": doc.name}
+	result = {"doctype": doc.doctype, "name": doc.name, "trimmed": trimmed}
 	if submit_now:
 		result["submitted"] = not not_submitted
 		result["not_submitted"] = not_submitted
 	# legacy key, kept so existing callers keep working
 	result["sales_order" if mode == ORDER else "quotation"] = doc.name
 	return result
+
+
+def _fit_to_stock(cart, shipping_date=None):
+	"""Each line cut to the stems still in stock (on the delivery date too, when an app says what is fresh then),
+	a line with none left removed; the basket saved when anything changed. Returns what was cut, for the buyer."""
+	hooks = frappe.get_hooks("webstore_stock_on_date") or []
+	trimmed, keep, left = [], [], {}
+	for row in cart.items:
+		item = frappe.db.get_value("Item", row.item_code, ["is_stock_item", "item_name"], as_dict=True)
+		if not item or not item.is_stock_item:
+			keep.append(row)
+			continue
+		if row.item_code not in left:
+			have = get_stock_qty(row.item_code)
+			if hooks and shipping_date:
+				have = min(have, flt(frappe.get_attr(hooks[-1])(row.item_code, shipping_date)))
+			left[row.item_code] = max(0, int(have))
+		qty = min(flt(row.qty), left[row.item_code])
+		left[row.item_code] -= qty
+		if qty < flt(row.qty):
+			trimmed.append({"item_name": item.item_name or row.item_code, "was": flt(row.qty), "now": qty})
+		if qty > 0:
+			row.qty = qty
+			keep.append(row)
+	if not trimmed:
+		return []
+	if not keep:
+		frappe.throw(_("None of your basket is in stock any more."), frappe.ValidationError)
+	from upande_webstore.api.cart import _recompute_boxes, _reprice
+
+	cart.items = keep
+	_reprice(cart)
+	_recompute_boxes(cart)
+	cart.save(ignore_permissions=True)
+	return trimmed
 
 
 def _assert_available(cart):

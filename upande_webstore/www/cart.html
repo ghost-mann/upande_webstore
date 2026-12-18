@@ -319,6 +319,12 @@ document.addEventListener("click", async (e) => {
 				? "{{ _('Order submitted.') }}"
 				: "{{ _('Order placed. Our team will confirm it shortly.') }}";
 			if (result.submitted === false) window.webstore.toast(result.not_submitted || "{{ _('The order could not be submitted.') }}", true);
+			// lines cut to what was left in stock
+			if ((result.trimmed || []).length) {
+				const cut = result.trimmed.map((t) => t.item_name + " " + Number(t.was).toLocaleString() + " → " + Number(t.now).toLocaleString()).join(", ");
+				const msg = document.getElementById("webstore-checkout-message");
+				msg.textContent += " {{ _('Cut to what was in stock:') }} " + cut;
+			}
 			const link = document.getElementById("webstore-checkout-link");
 			link.textContent = ordered ? "{{ _('View your orders') }}" : "{{ _('View your quotations') }}";
 			link.href = ordered
