@@ -165,7 +165,8 @@ def get_stock_info(item_code):
 	settings = get_settings()
 	if not item.is_stock_item:
 		return {"in_stock": True, "qty": None, "show_qty": False, "low": False}
-	qty = get_stock_qty(item_code)
+	# what is left to add: what this buyer's own basket holds is already theirs, so it is not shown again
+	qty = max(0.0, get_stock_qty(item_code) - _in_my_basket(item_code))
 	# Low Stock Warning shows a number only when it is small: buyers see
 	# scarcity without ever seeing how much the coldstore holds
 	low = (
@@ -179,3 +180,20 @@ def get_stock_info(item_code):
 		"show_qty": show_qty,
 		"low": bool(low),
 	}
+
+
+def _in_my_basket(item_code):
+	"""Stems of `item_code` in the signed-in buyer's open basket; read once a request."""
+	mine = getattr(frappe.local, "webstore_my_basket", None)
+	if mine is None:
+		mine = {}
+		if frappe.session.user != "Guest":
+			for code, qty in frappe.db.sql(
+				"""SELECT ci.item_code, SUM(ci.qty) FROM `tabWebstore Cart Item` ci
+				   INNER JOIN `tabWebstore Cart` c ON c.name = ci.parent
+				   WHERE c.status = 'Open' AND c.user = %s GROUP BY ci.item_code""",
+				frappe.session.user,
+			):
+				mine[code] = flt(qty)
+		frappe.local.webstore_my_basket = mine
+	return mine.get(item_code, 0.0)
