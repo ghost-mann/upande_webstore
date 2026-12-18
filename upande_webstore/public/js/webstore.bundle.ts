@@ -184,12 +184,48 @@ interface SearchHit { web_title: string; route: string; item: string; image: str
 	}
 
 	/* ---------- shopping actions ---------- */
+	type StockNow = { item_code: string; in_stock: boolean; qty: number | null; low: boolean; label: string; long_label: string };
+	// what is left of a variety, shown at once on every card and product box selling it
+	function showStock(s: StockNow): void {
+		const most = Math.max(0, Math.floor(s.qty || 0));
+		document.querySelectorAll<HTMLElement>(`[data-webstore-add-to-cart="${CSS.escape(s.item_code)}"]`).forEach((add) => {
+			const scope = add.closest<HTMLElement>(".ws-card") || add.closest<HTMLElement>(".form-inline")?.parentElement || null;
+			if (!scope) return;
+			const flag = scope.querySelector<HTMLElement>(".ws-stock-flag");
+			if (flag) {
+				flag.classList.toggle("in", s.in_stock);
+				flag.classList.toggle("out", !s.in_stock);
+				flag.classList.toggle("low", !!s.low);
+				flag.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.label));
+			}
+			const badge = scope.querySelector<HTMLElement>(".ws-stock");
+			if (badge && !flag) {
+				badge.classList.toggle("in", s.in_stock);
+				badge.classList.toggle("out", !s.in_stock);
+				badge.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.long_label));
+			}
+			const box = scope.querySelector<HTMLInputElement>("[data-webstore-qty], #webstore-qty");
+			if (box && s.qty !== null) {
+				if (most > 0) {
+					box.max = String(most);
+					box.value = String(Math.max(Math.floor(most / 2), 1));
+				}
+				box.disabled = !s.in_stock;
+			}
+			if (!s.in_stock) {
+				(add as HTMLButtonElement).disabled = true;
+				add.setAttribute("aria-disabled", "true");
+			}
+		});
+	}
+
 	async function addToCart(itemCode: string, qty?: number): Promise<void> {
 		if (isGuest()) return toLogin();
 		try {
-			const cart = await call<{ capped?: { added: number; in_basket: number } }>(
+			const cart = await call<{ capped?: { added: number; in_basket: number }; stock?: StockNow }>(
 				"upande_webstore.api.cart.add_item", qty ? { item_code: itemCode, qty } : { item_code: itemCode });
 			toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
+			if (cart?.stock) showStock(cart.stock);
 			refreshCartBadge();
 			if (drawer()?.open) openCart();
 		} catch (e) { toast((e as Error).message, true); }

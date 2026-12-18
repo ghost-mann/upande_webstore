@@ -147,6 +147,38 @@
       hits.forEach((hit, index) => hit.classList.toggle("active", index === activeIndex));
       hits[activeIndex].scrollIntoView({ block: "nearest" });
     }
+    function showStock(s) {
+      const most = Math.max(0, Math.floor(s.qty || 0));
+      document.querySelectorAll(`[data-webstore-add-to-cart="${CSS.escape(s.item_code)}"]`).forEach((add) => {
+        const scope = add.closest(".ws-card") || add.closest(".form-inline")?.parentElement || null;
+        if (!scope) return;
+        const flag = scope.querySelector(".ws-stock-flag");
+        if (flag) {
+          flag.classList.toggle("in", s.in_stock);
+          flag.classList.toggle("out", !s.in_stock);
+          flag.classList.toggle("low", !!s.low);
+          flag.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.label));
+        }
+        const badge = scope.querySelector(".ws-stock");
+        if (badge && !flag) {
+          badge.classList.toggle("in", s.in_stock);
+          badge.classList.toggle("out", !s.in_stock);
+          badge.replaceChildren(Object.assign(document.createElement("span"), { className: "ws-led" }), document.createTextNode(s.long_label));
+        }
+        const box = scope.querySelector("[data-webstore-qty], #webstore-qty");
+        if (box && s.qty !== null) {
+          if (most > 0) {
+            box.max = String(most);
+            box.value = String(Math.max(Math.floor(most / 2), 1));
+          }
+          box.disabled = !s.in_stock;
+        }
+        if (!s.in_stock) {
+          add.disabled = true;
+          add.setAttribute("aria-disabled", "true");
+        }
+      });
+    }
     async function addToCart(itemCode, qty) {
       if (isGuest()) return toLogin();
       try {
@@ -155,6 +187,7 @@
           qty ? { item_code: itemCode, qty } : { item_code: itemCode }
         );
         toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
+        if (cart?.stock) showStock(cart.stock);
         refreshCartBadge();
         if (drawer()?.open) openCart();
       } catch (e) {
@@ -661,4 +694,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.Y7ZDCFEV.js.map
+//# sourceMappingURL=webstore.bundle.6HWAJCGA.js.map

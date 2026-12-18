@@ -357,7 +357,29 @@ def add_item(item_code, qty=None):
 	out = serialize_cart(cart)
 	if capped:
 		out["capped"] = {"item_code": item_code, "added": qty, "in_basket": new_qty}
+	out["stock"] = _stock_now(item_code)
 	return out
+
+
+def _stock_now(item_code):
+	"""What the store shows for `item_code` once this basket changed: the page updates in place, no refresh."""
+	from upande_webstore.services.stock import get_stock_info
+
+	# the request read stock and baskets before the change: read them again
+	for cache in ("webstore_basket_holds", "webstore_my_basket"):
+		setattr(frappe.local, cache, None)
+	info = get_stock_info(item_code)
+	qty = int(info["qty"] or 0)
+	if not info["in_stock"]:
+		label = long_label = _("Out of stock")
+	elif info["low"]:
+		label = long_label = _("Only {0} left").format(qty)
+	elif info["show_qty"]:
+		label = "{0} · {1}".format(_("In stock"), qty)
+		long_label = "{0} · {1} {2}".format(_("In stock"), qty, _("available"))
+	else:
+		label = long_label = _("In stock")
+	return dict(info, item_code=item_code, label=label, long_label=long_label)
 
 
 @frappe.whitelist()
