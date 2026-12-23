@@ -409,6 +409,24 @@ class TestDesktopIcon(IntegrationTestCase):
 		hook_route = frappe.get_hooks("add_to_apps_screen", app_name="upande_webstore")[0]["route"]
 		self.assertEqual(frappe.db.get_value("Desktop Icon", DESKTOP_ICON, "link"), hook_route)
 
+	def test_the_tile_is_a_single_icon_not_a_folder(self):
+		"""An App tile with a visible child opens as a folder, and Frappe's seeder makes one."""
+		from frappe.desk.doctype.desktop_icon.desktop_icon import create_desktop_icons_from_workspace
+
+		from upande_webstore.setup.install import DESKTOP_ICON, WORKSPACE_ICON, ensure_desktop_icon
+
+		ensure_desktop_icon()
+		children = {"parent_icon": DESKTOP_ICON, "hidden": 0}
+		# as the seeder leaves it on a site without the hidden icon
+		frappe.delete_doc("Desktop Icon", WORKSPACE_ICON, force=1, ignore_permissions=True)
+		create_desktop_icons_from_workspace()
+		self.assertTrue(frappe.db.exists("Desktop Icon", {"name": WORKSPACE_ICON, **children}))
+
+		ensure_desktop_icon()
+		create_desktop_icons_from_workspace()
+		self.assertFalse(frappe.db.exists("Desktop Icon", children))
+		self.assertEqual(frappe.db.get_value("Desktop Icon", DESKTOP_ICON, "icon_type"), "App")
+
 
 class TestAnimatedTileLogo(IntegrationTestCase):
 	"""The desk tile draws its logo as an <img>, so the SVG's own CSS animation
