@@ -1,31 +1,42 @@
 (() => {
   // ../upande_webstore/upande_webstore/public/js/webstore.bundle.ts
   window.__wsTrack = false;
-  var sitePath = (path) => (document.querySelector("[data-ws-prefix]")?.dataset.wsPrefix || "") + path;
+  var sitePath = (path) => {
+    var _a;
+    return (((_a = document.querySelector("[data-ws-prefix]")) == null ? void 0 : _a.dataset.wsPrefix) || "") + path;
+  };
   (() => {
-    const call = (method, args) => fetch(`/api/method/${method}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Frappe-CSRF-Token": window.frappe?.csrf_token || ""
-      },
-      body: JSON.stringify(args || {})
-    }).then(async (r) => {
-      const data = await r.json();
-      if (!r.ok) {
-        const server = JSON.parse(data._server_messages || "[]").map((m) => {
-          try {
-            return JSON.parse(m).message;
-          } catch {
-            return m;
-          }
-        });
-        throw new Error(server.join(" ") || "Request failed");
-      }
-      if (!/\.(get_|search|list_)|get_cart|get_wishlist/.test(method)) window.__wsForget?.();
-      return data.message;
-    });
-    const isGuest = () => !window.frappe || window.frappe.session?.user === "Guest" || !window.frappe.csrf_token;
+    const call = (method, args) => {
+      var _a;
+      return fetch(`/api/method/${method}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": ((_a = window.frappe) == null ? void 0 : _a.csrf_token) || ""
+        },
+        body: JSON.stringify(args || {})
+      }).then(async (r) => {
+        var _a2;
+        const data = await r.json();
+        if (!r.ok) {
+          const server = JSON.parse(data._server_messages || "[]").map((m) => {
+            try {
+              return JSON.parse(m).message;
+            } catch (e) {
+              return m;
+            }
+          });
+          throw new Error(server.join(" ") || "Request failed");
+        }
+        if (!/\.(get_|search|list_)|get_cart|get_wishlist/.test(method))
+          (_a2 = window.__wsForget) == null ? void 0 : _a2.call(window);
+        return data.message;
+      });
+    };
+    const isGuest = () => {
+      var _a;
+      return !window.frappe || ((_a = window.frappe.session) == null ? void 0 : _a.user) === "Guest" || !window.frappe.csrf_token;
+    };
     const toLogin = () => window.location.href = `/login?redirect-to=${encodeURIComponent(window.location.pathname)}`;
     const money = (amount, currency) => `${currency || ""} ${Number(amount).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();
     const esc = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -51,18 +62,20 @@
     };
     async function refreshCartBadge() {
       const badge = document.getElementById("webstore-cart-badge");
-      if (!badge || isGuest()) return;
+      if (!badge || isGuest())
+        return;
       try {
         const count = await call("upande_webstore.api.cart.get_cart_count");
         badge.textContent = count > 0 ? String(count) : "";
-      } catch {
+      } catch (e) {
       }
     }
     const drawer = () => document.getElementById("ws-cart-drawer");
     function renderCart(cart) {
       const body = document.getElementById("ws-drawer-body");
       const foot = document.getElementById("ws-drawer-foot");
-      if (!body || !foot) return;
+      if (!body || !foot)
+        return;
       if (!cart.items.length) {
         body.innerHTML = `<div class="ws-drawer-empty">\u{1F9FA}<p>Your basket is empty.</p><a class="btn btn-primary btn-sm" href="${sitePath("/store")}">Browse the store</a></div>`;
         foot.innerHTML = "";
@@ -87,10 +100,13 @@
 			<a href="${sitePath("/cart")}" class="ws-drawer-checkout">Checkout \u2192</a>`;
     }
     async function openCart() {
-      if (isGuest()) return toLogin();
+      if (isGuest())
+        return toLogin();
       const dialog = drawer();
-      if (!dialog) return;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog)
+        return;
+      if (!dialog.open)
+        dialog.showModal();
       try {
         renderCart(await call("upande_webstore.api.cart.get_cart"));
       } catch (e) {
@@ -98,7 +114,8 @@
       }
     }
     async function stepQty(line, delta) {
-      const current = parseFloat(line.querySelector(".ws-step-qty")?.textContent || "0");
+      var _a;
+      const current = parseFloat(((_a = line.querySelector(".ws-step-qty")) == null ? void 0 : _a.textContent) || "0");
       try {
         const cart = await call("upande_webstore.api.cart.update_qty", {
           item_code: line.getAttribute("data-item"),
@@ -116,15 +133,18 @@
     let activeIndex = -1;
     function openPalette() {
       const dialog = palette();
-      if (!dialog) return;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog)
+        return;
+      if (!dialog.open)
+        dialog.showModal();
       const input = dialog.querySelector("#ws-palette-input");
-      input?.focus();
-      input?.select();
+      input == null ? void 0 : input.focus();
+      input == null ? void 0 : input.select();
     }
     function renderHits(hits) {
       const list = document.getElementById("ws-palette-results");
-      if (!list) return;
+      if (!list)
+        return;
       activeIndex = hits.length ? 0 : -1;
       if (!hits.length) {
         list.innerHTML = `<div class="ws-palette-empty">Nothing fresh under that name \u2014 try \u201Croses\u201D or \u201Cspray\u201D.</div>`;
@@ -142,7 +162,8 @@
     }
     function movePalette(delta) {
       const hits = [...document.querySelectorAll(".ws-palette-hit")];
-      if (!hits.length) return;
+      if (!hits.length)
+        return;
       activeIndex = (activeIndex + delta + hits.length) % hits.length;
       hits.forEach((hit, index) => hit.classList.toggle("active", index === activeIndex));
       hits[activeIndex].scrollIntoView({ block: "nearest" });
@@ -150,8 +171,10 @@
     function showStock(s) {
       const most = Math.max(0, Math.floor(s.qty || 0));
       document.querySelectorAll(`[data-webstore-add-to-cart="${CSS.escape(s.item_code)}"]`).forEach((add) => {
-        const scope = add.closest(".ws-card") || add.closest(".form-inline")?.parentElement || null;
-        if (!scope) return;
+        var _a;
+        const scope = add.closest(".ws-card") || ((_a = add.closest(".form-inline")) == null ? void 0 : _a.parentElement) || null;
+        if (!scope)
+          return;
         const flag = scope.querySelector(".ws-stock-flag");
         if (flag) {
           flag.classList.toggle("in", s.in_stock);
@@ -171,8 +194,10 @@
             box.max = String(most);
             const half = String(Math.max(Math.floor(most / 2), 1));
             box.defaultValue = half;
-            if (document.activeElement !== box) box.value = half;
-            else if (parseInt(box.value || "0", 10) > most) box.value = String(most);
+            if (document.activeElement !== box)
+              box.value = half;
+            else if (parseInt(box.value || "0", 10) > most)
+              box.value = String(most);
           }
           box.disabled = !s.in_stock;
         }
@@ -192,7 +217,8 @@
     function refreshStock(codes) {
       const here = new Set(onPage());
       codes.filter((c) => here.has(c)).forEach((c) => pending.add(c));
-      if (!pending.size || timer) return;
+      if (!pending.size || timer)
+        return;
       timer = window.setTimeout(async () => {
         const ask = [...pending];
         pending = /* @__PURE__ */ new Set();
@@ -205,39 +231,51 @@
       }, 300);
     }
     const listen = () => {
+      var _a, _b, _c;
       const f = window.frappe;
-      if (!f?.realtime?.on) return;
-      if (!f.realtime.socket) f.realtime.init?.(window.socketio_port, true);
-      f.realtime.on("webstore_stock", (m) => refreshStock(m?.items || []));
+      if (!((_a = f == null ? void 0 : f.realtime) == null ? void 0 : _a.on))
+        return;
+      if (!f.realtime.socket)
+        (_c = (_b = f.realtime).init) == null ? void 0 : _c.call(_b, window.socketio_port, true);
+      f.realtime.on("webstore_stock", (m) => refreshStock((m == null ? void 0 : m.items) || []));
     };
     const f0 = window.frappe;
-    if (f0?.ready) f0.ready(() => setTimeout(listen, 0));
-    else window.addEventListener("load", listen, { once: true });
+    if (f0 == null ? void 0 : f0.ready)
+      f0.ready(() => setTimeout(listen, 0));
+    else
+      window.addEventListener("load", listen, { once: true });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") refreshStock(onPage());
+      if (document.visibilityState === "visible")
+        refreshStock(onPage());
     });
     async function addToCart(itemCode, qty) {
-      if (isGuest()) return toLogin();
+      var _a;
+      if (isGuest())
+        return toLogin();
       try {
         const cart = await call(
           "upande_webstore.api.cart.add_item",
           qty ? { item_code: itemCode, qty } : { item_code: itemCode }
         );
-        toast(cart?.capped ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
-        if (cart?.stock) showStock(cart.stock);
+        toast((cart == null ? void 0 : cart.capped) ? `Only ${cart.capped.in_basket} in stock: ${cart.capped.added} added` : "Added to basket");
+        if (cart == null ? void 0 : cart.stock)
+          showStock(cart.stock);
         refreshCartBadge();
-        if (drawer()?.open) openCart();
+        if ((_a = drawer()) == null ? void 0 : _a.open)
+          openCart();
       } catch (e) {
         toast(e.message, true);
       }
     }
     async function toggleWishlist(product, button) {
-      if (isGuest()) return toLogin();
+      var _a;
+      if (isGuest())
+        return toLogin();
       try {
         const result = await call("upande_webstore.api.wishlist.toggle", { product });
         toast(result.wishlisted ? "Saved to wishlist" : "Removed from wishlist");
         if (button && document.getElementById("wishlist-grid")) {
-          button.closest(".col-md-4")?.remove();
+          (_a = button.closest(".col-md-4")) == null ? void 0 : _a.remove();
         }
       } catch (e) {
         toast(e.message, true);
@@ -246,10 +284,12 @@
     const productRoot = () => document.getElementById("webstore-product");
     async function onAttributeChange() {
       const root = productRoot();
-      if (!root || root.getAttribute("data-is-template") !== "1") return;
+      if (!root || root.getAttribute("data-is-template") !== "1")
+        return;
       const selects = [...document.querySelectorAll("select.webstore-attribute")];
       const addBtn = document.getElementById("webstore-variant-add");
-      if (!addBtn) return;
+      if (!addBtn)
+        return;
       if (selects.some((s) => !s.value)) {
         addBtn.disabled = true;
         return;
@@ -262,7 +302,8 @@
         });
         const priceEl = document.getElementById("webstore-variant-price");
         const stockEl = document.getElementById("webstore-variant-stock");
-        if (!priceEl || !stockEl) return;
+        if (!priceEl || !stockEl)
+          return;
         if (!result.item_code || !result.price || !result.stock) {
           priceEl.textContent = "";
           stockEl.textContent = "This combination is not available.";
@@ -280,39 +321,50 @@
     const QTY_INPUTS = "[data-webstore-qty], #webstore-qty, .webstore-cart-qty, [data-spec-item], [data-spec-boxes]";
     const isQty = (el) => el instanceof HTMLInputElement && el.matches(QTY_INPUTS);
     document.addEventListener("keydown", (e) => {
-      if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+      if (!isQty(e.target) || e.ctrlKey || e.metaKey || e.altKey)
+        return;
+      if (e.key.length === 1 && !/[0-9]/.test(e.key))
+        e.preventDefault();
     });
     document.addEventListener("paste", (e) => {
-      if (!isQty(e.target)) return;
-      const text = e.clipboardData?.getData("text") || "";
+      var _a;
+      if (!isQty(e.target))
+        return;
+      const text = ((_a = e.clipboardData) == null ? void 0 : _a.getData("text")) || "";
       if (/[^0-9]/.test(text)) {
         e.preventDefault();
         const digits = text.replace(/[^0-9]/g, "");
-        if (digits) document.execCommand("insertText", false, digits);
+        if (digits)
+          document.execCommand("insertText", false, digits);
       }
     });
     document.addEventListener("focusout", (e) => {
       const box = e.target;
-      if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty")) return;
-      if (parseInt(box.value || "0", 10) > 0) return;
+      if (!(box instanceof HTMLInputElement) || !box.matches("[data-webstore-qty], #webstore-qty"))
+        return;
+      if (parseInt(box.value || "0", 10) > 0)
+        return;
       const most = parseInt(box.max || "0", 10);
       box.value = String(most > 0 ? Math.max(Math.floor(most / 2), 1) : parseInt(box.defaultValue || "10", 10) || 10);
     });
     document.addEventListener("input", (e) => {
-      if (!isQty(e.target)) return;
+      if (!isQty(e.target))
+        return;
       const box = e.target;
-      if (box.validity.badInput) box.value = "";
-      else if (/[^0-9]/.test(box.value)) box.value = box.value.replace(/[^0-9]/g, "");
+      if (box.validity.badInput)
+        box.value = "";
+      else if (/[^0-9]/.test(box.value))
+        box.value = box.value.replace(/[^0-9]/g, "");
     });
     document.addEventListener("click", async (event) => {
+      var _a;
       const target = event.target;
       const logout = target.closest("[data-webstore-logout]");
       if (logout) {
         event.preventDefault();
         try {
           await call("logout");
-        } catch {
+        } catch (e) {
         }
         window.location.href = sitePath("/store");
         return;
@@ -331,29 +383,30 @@
       }
       const closeTrigger = target.closest("[data-ws-close]");
       if (closeTrigger) {
-        closeTrigger.closest("dialog")?.close();
+        (_a = closeTrigger.closest("dialog")) == null ? void 0 : _a.close();
         return;
       }
       const step = target.closest("[data-ws-step]");
       if (step) {
         const line = step.closest(".ws-drawer-line");
-        if (line) stepQty(line, parseInt(step.getAttribute("data-ws-step") || "0", 10));
+        if (line)
+          stepQty(line, parseInt(step.getAttribute("data-ws-step") || "0", 10));
         return;
       }
       const remove = target.closest("[data-ws-remove]");
       if (remove) {
         const line = remove.closest(".ws-drawer-line");
-        const item = line?.getAttribute("data-item");
+        const item = line == null ? void 0 : line.getAttribute("data-item");
         if (item) {
-          line?.classList.add("ws-removing");
+          line == null ? void 0 : line.classList.add("ws-removing");
           try {
             renderCart(await call("upande_webstore.api.cart.remove_item", {
               item_code: item,
-              specification: line?.getAttribute("data-spec") || null
+              specification: (line == null ? void 0 : line.getAttribute("data-spec")) || null
             }));
             refreshCartBadge();
           } catch (e) {
-            line?.classList.remove("ws-removing");
+            line == null ? void 0 : line.classList.remove("ws-removing");
             toast(e.message, true);
           }
         }
@@ -362,14 +415,15 @@
       const add = target.closest("[data-webstore-add-to-cart]");
       if (add) {
         const card = add.closest(".ws-card");
-        const qtyInput = card?.querySelector("[data-webstore-qty]") || document.getElementById("webstore-qty");
-        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt(qtyInput?.value || "1", 10));
+        const qtyInput = (card == null ? void 0 : card.querySelector("[data-webstore-qty]")) || document.getElementById("webstore-qty");
+        addToCart(add.getAttribute("data-webstore-add-to-cart") || "", parseInt((qtyInput == null ? void 0 : qtyInput.value) || "1", 10));
         return;
       }
       const variantAdd = target.closest("#webstore-variant-add");
       if (variantAdd) {
         const code = variantAdd.getAttribute("data-variant-item");
-        if (code) addToCart(code, 1);
+        if (code)
+          addToCart(code, 1);
         return;
       }
       const wish = target.closest("[data-webstore-wishlist-toggle]");
@@ -377,7 +431,8 @@
         toggleWishlist(wish.getAttribute("data-webstore-wishlist-toggle") || "", wish);
         return;
       }
-      if (target instanceof HTMLDialogElement) target.close();
+      if (target instanceof HTMLDialogElement)
+        target.close();
     });
     async function switchCurrency(select) {
       const priceList = select.value;
@@ -411,7 +466,8 @@
     });
     document.addEventListener("input", (event) => {
       const input = event.target;
-      if (input.id !== "ws-palette-input") return;
+      if (input.id !== "ws-palette-input")
+        return;
       window.clearTimeout(debounceTimer);
       debounceTimer = window.setTimeout(async () => {
         const q = input.value.trim();
@@ -421,12 +477,13 @@
         }
         try {
           renderHits(await call("upande_webstore.api.search.search_products", { q }));
-        } catch {
+        } catch (e) {
         }
       }, 180);
     });
     document.addEventListener("keydown", (event) => {
-      const inPalette = palette()?.open;
+      var _a;
+      const inPalette = (_a = palette()) == null ? void 0 : _a.open;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         openPalette();
@@ -479,21 +536,23 @@
       window.setTimeout(() => nodes.forEach((n) => n.classList.add("in")), 1600);
     }
     function initOccasionBar() {
+      var _a;
       const bar2 = document.querySelector(".ws-occasion-bar");
-      if (!bar2) return;
+      if (!bar2)
+        return;
       const key = `ws-occasion-dismissed:${bar2.dataset.wsOccasion || ""}`;
       try {
         if (localStorage.getItem(key)) {
           bar2.remove();
           return;
         }
-      } catch {
+      } catch (e) {
       }
-      bar2.querySelector("[data-ws-occasion-close]")?.addEventListener("click", () => {
+      (_a = bar2.querySelector("[data-ws-occasion-close]")) == null ? void 0 : _a.addEventListener("click", () => {
         bar2.remove();
         try {
           localStorage.setItem(key, "1");
-        } catch {
+        } catch (e) {
         }
       });
     }
@@ -508,10 +567,12 @@
     const fetchPage = (href) => {
       const key = keyOf(href);
       const running = inflight.get(key);
-      if (running) return running;
+      if (running)
+        return running;
       const get = () => fetch(key, { credentials: "same-origin", headers: { Accept: "text/html" } });
       const page = get().then((res) => res.status >= 500 ? new Promise((ok) => setTimeout(() => ok(get()), 200)) : res).then(async (res) => {
-        if (!res.ok || !(res.headers.get("Content-Type") || "").includes("text/html")) return null;
+        if (!res.ok || !(res.headers.get("Content-Type") || "").includes("text/html"))
+          return null;
         const got = { url: res.url, html: await res.text(), at: Date.now() };
         pages.set(key, got);
         return got;
@@ -536,7 +597,8 @@
         for (const a of links) {
           const url = new URL(a.href, location.href);
           const key = keyOf(url.href);
-          if (!routable(url) || seen.has(key) || pages.has(key)) continue;
+          if (!routable(url) || seen.has(key) || pages.has(key))
+            continue;
           seen.add(key);
           await fetchPage(key);
         }
@@ -563,7 +625,8 @@
       root.querySelectorAll("script").forEach((old) => {
         const fresh = document.createElement("script");
         [...old.attributes].forEach((attr) => fresh.setAttribute(attr.name, attr.value));
-        if (!old.src) fresh.textContent = "{\n" + old.textContent + "\n}";
+        if (!old.src)
+          fresh.textContent = "{\n" + old.textContent + "\n}";
         old.replaceWith(fresh);
       });
       w.__wsTrack = false;
@@ -574,33 +637,45 @@
       const final = new URL(page.url);
       const doc = new DOMParser().parseFromString(page.html, "text/html");
       const next = doc.getElementById("ws-view");
-      if (!view || !routable(final) || !next) return false;
-      if (assetsOf(doc) !== assetsOf(document)) return false;
-      if (quiet && view.innerHTML === next.innerHTML) return true;
+      if (!view || !routable(final) || !next)
+        return false;
+      if (assetsOf(doc) !== assetsOf(document))
+        return false;
+      if (quiet && view.innerHTML === next.innerHTML)
+        return true;
       const apply = () => {
-        if (!quiet) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-        if (!quiet) document.body.classList.remove("ws-drawer-open", "modal-open");
+        if (!quiet)
+          document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+        if (!quiet)
+          document.body.classList.remove("ws-drawer-open", "modal-open");
         dropPageListeners();
-        if (push) history.pushState({ wsView: 1 }, "", final.pathname + final.search + new URL(href, location.href).hash);
+        if (push)
+          history.pushState({ wsView: 1 }, "", final.pathname + final.search + new URL(href, location.href).hash);
         document.title = doc.title;
         const nav = document.querySelector(".ws-navbar");
         const nextNav = doc.querySelector(".ws-navbar");
-        if (nav && nextNav) nav.replaceWith(nextNav);
+        if (nav && nextNav)
+          nav.replaceWith(nextNav);
         view.replaceWith(next);
         runScripts(next);
         const full = document.documentElement.classList.contains("ws-full");
         document.querySelectorAll("[data-ws-full-width]").forEach((b) => b.checked = full);
         initReveals();
         refreshCartBadge();
-        if (quiet) return;
+        if (quiet)
+          return;
         const hash = new URL(href, location.href).hash;
         const anchor = hash && document.getElementById(hash.slice(1));
-        if (anchor) anchor.scrollIntoView();
-        else if (push) window.scrollTo({ top: 0 });
+        if (anchor)
+          anchor.scrollIntoView();
+        else if (push)
+          window.scrollTo({ top: 0 });
       };
       const vt = document.startViewTransition;
-      if (vt && !quiet) vt.call(document, apply);
-      else apply();
+      if (vt && !quiet)
+        vt.call(document, apply);
+      else
+        apply();
       return true;
     };
     const skeleton = (view, to) => {
@@ -627,15 +702,19 @@
       window.scrollTo({ top: 0 });
     };
     const navigate = async (href, push = true) => {
+      var _a, _b;
       const view = document.getElementById("ws-view");
-      if (!view) return void (location.href = href);
+      if (!view)
+        return void (location.href = href);
       const mine = ++ticket;
       const kept = pages.get(keyOf(href));
       if (kept) {
-        if (!show(kept, href, push)) return void (location.href = href);
+        if (!show(kept, href, push))
+          return void (location.href = href);
         const fresh = Date.now() - kept.at < 3e3 ? null : await fetchPage(href);
-        const typing = document.activeElement?.closest?.("#ws-view") && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-        if (fresh && mine === ticket && !typing) show(fresh, href, false, true);
+        const typing = ((_b = (_a = document.activeElement) == null ? void 0 : _a.closest) == null ? void 0 : _b.call(_a, "#ws-view")) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        if (fresh && mine === ticket && !typing)
+          show(fresh, href, false, true);
         warmLater();
         return;
       }
@@ -643,55 +722,70 @@
       progress.className = "on";
       skeleton(view, new URL(href, location.href));
       const page = await load(href);
-      if (mine !== ticket) return;
-      if (!page || !show(page, href, push)) return void (location.href = href);
+      if (mine !== ticket)
+        return;
+      if (!page || !show(page, href, push))
+        return void (location.href = href);
       progress.className = "done";
       setTimeout(() => progress.className === "done" && (progress.className = ""), 300);
       warmLater();
     };
     const linkFor = (e) => {
-      const a = e.target?.closest?.("a[href]");
-      if (!a || a.target && a.target !== "_self" || a.hasAttribute("download") || a.dataset.wsReload !== void 0) return null;
+      var _a, _b;
+      const a = (_b = (_a = e.target) == null ? void 0 : _a.closest) == null ? void 0 : _b.call(_a, "a[href]");
+      if (!a || a.target && a.target !== "_self" || a.hasAttribute("download") || a.dataset.wsReload !== void 0)
+        return null;
       const url = new URL(a.href, location.href);
-      if (!routable(url)) return null;
-      if (url.pathname === location.pathname && url.search === location.search && url.hash) return null;
+      if (!routable(url))
+        return null;
+      if (url.pathname === location.pathname && url.search === location.search && url.hash)
+        return null;
       return { a, url };
     };
     window.addEventListener("click", (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
       const hit = linkFor(e);
-      if (!hit) return;
+      if (!hit)
+        return;
       e.preventDefault();
       navigate(hit.url.href);
     });
     window.addEventListener("submit", (e) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented)
+        return;
       const form = e.target;
-      if ((form.method || "get").toLowerCase() !== "get" || form.getAttribute("onsubmit")) return;
+      if ((form.method || "get").toLowerCase() !== "get" || form.getAttribute("onsubmit"))
+        return;
       const url = new URL(form.action || location.href, location.href);
-      if (!routable(url)) return;
+      if (!routable(url))
+        return;
       e.preventDefault();
       url.search = new URLSearchParams(new FormData(form)).toString();
       navigate(url.href);
     });
     const warm = (e) => {
       const hit = linkFor(e);
-      if (hit && hit.url.pathname !== location.pathname) load(hit.url.href);
+      if (hit && hit.url.pathname !== location.pathname)
+        load(hit.url.href);
     };
     document.addEventListener("mouseover", warm, { passive: true });
     document.addEventListener("touchstart", warm, { passive: true });
     window.addEventListener("popstate", () => {
-      const shown = document.getElementById("ws-view")?.dataset.wsPath ?? "";
+      var _a, _b;
+      const shown = (_b = (_a = document.getElementById("ws-view")) == null ? void 0 : _a.dataset.wsPath) != null ? _b : "";
       const here = location.pathname.replace(/^\/(webstore\/)?/, "").replace(/\/$/, "");
       const kept = window.__wsListeners || [];
-      if (here === shown.replace(/\/$/, "") && kept.some(([, type]) => type === "popstate")) return;
+      if (here === shown.replace(/\/$/, "") && kept.some(([, type]) => type === "popstate"))
+        return;
       navigate(location.href, false);
     });
     const avatarPop = (open) => {
       const avatar = document.querySelector("[data-ws-avatar]");
       const pop = document.querySelector(".ws-avatar-pop");
-      if (!avatar || !pop) return;
-      const show2 = open ?? pop.hidden;
+      if (!avatar || !pop)
+        return;
+      const show2 = open != null ? open : pop.hidden;
       pop.hidden = !show2;
       avatar.setAttribute("aria-expanded", show2 ? "true" : "false");
     };
@@ -700,20 +794,24 @@
       if (target.closest("[data-ws-avatar]")) {
         e.preventDefault();
         avatarPop();
-      } else if (!target.closest(".ws-avatar-pop")) avatarPop(false);
-      else if (target.closest("a.ws-avatar-pop-row")) avatarPop(false);
+      } else if (!target.closest(".ws-avatar-pop"))
+        avatarPop(false);
+      else if (target.closest("a.ws-avatar-pop-row"))
+        avatarPop(false);
     });
     document.addEventListener("keydown", (e) => e.key === "Escape" && avatarPop(false));
     document.addEventListener("change", async (e) => {
       const box = e.target.closest("[data-ws-full-width]");
-      if (!box) return;
+      if (!box)
+        return;
       const on = box.checked;
       const apply = (value) => {
         document.documentElement.classList.toggle("ws-full", value);
         document.querySelectorAll("[data-ws-full-width]").forEach((b) => b.checked = value);
       };
       apply(on);
-      if (box.closest(".ws-avatar-pop")) setTimeout(() => avatarPop(false), 180);
+      if (box.closest(".ws-avatar-pop"))
+        setTimeout(() => avatarPop(false), 180);
       try {
         await call("upande_webstore.api.account.set_full_width", { on: on ? 1 : 0 });
       } catch (err) {
@@ -731,4 +829,4 @@
     window.webstore = { addToCart, toggleWishlist, refreshCartBadge, openCart, openPalette, call, toast };
   })();
 })();
-//# sourceMappingURL=webstore.bundle.ENZWFGE2.js.map
+//# sourceMappingURL=webstore.bundle.HHAXPB5Z.js.map

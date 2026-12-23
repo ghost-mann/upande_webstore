@@ -1,6 +1,6 @@
 @charset "UTF-8";
 
-/* ../upande_webstore/upande_webstore/public/scss/webstore.bundle.scss */
+/* ../../../../../tmp/tmp-7462-AFfBdWDo3YRT/upande_webstore/upande_webstore/public/scss/webstore.bundle.css */
 @font-face {
   font-family: "Poppins";
   src: url(/assets/upande_webstore/fonts/poppins-latin-400.woff2) format("woff2");
@@ -97,21 +97,9 @@
   --ws-info: #228883;
   --ws-info-deep: #1d6b66;
   --ws-info-soft: rgba(34, 136, 131, 0.12);
-  --ws-grad-ink:
-    linear-gradient(
-      135deg,
-      #0a0a0a 0%,
-      #3a3a34 100%);
-  --ws-grad-accent:
-    linear-gradient(
-      135deg,
-      var(--ws-accent-deep) 0%,
-      var(--ws-accent-light) 100%);
-  --ws-grad-cta:
-    linear-gradient(
-      135deg,
-      var(--ws-accent-deep) 0%,
-      var(--ws-accent) 100%);
+  --ws-grad-ink: linear-gradient(135deg, #0a0a0a 0%, #3a3a34 100%);
+  --ws-grad-accent: linear-gradient(135deg, var(--ws-accent-deep) 0%, var(--ws-accent-light) 100%);
+  --ws-grad-cta: linear-gradient(135deg, var(--ws-accent-deep) 0%, var(--ws-accent) 100%);
   --ws-primary: var(--ws-ink);
   --ws-primary-hover: var(--ws-ink-3);
   --ws-primary-soft: var(--ws-wash);
@@ -163,12 +151,7 @@ body {
 }
 .ws-skel {
   border-radius: 10px;
-  background:
-    linear-gradient(
-      90deg,
-      var(--ws-hairline) 25%,
-      var(--ws-bg) 50%,
-      var(--ws-hairline) 75%);
+  background: linear-gradient(90deg, var(--ws-hairline) 25%, var(--ws-bg) 50%, var(--ws-hairline) 75%);
   background-size: 200% 100%;
   animation: ws-shimmer 1.2s ease-in-out infinite;
 }
@@ -279,14 +262,7 @@ body {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 .ws-swatch-all {
-  background:
-    conic-gradient(
-      #e53935,
-      #fdd835,
-      #43a047,
-      #1e88e5,
-      #8e24aa,
-      #e53935);
+  background: conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935);
 }
 .ws-color-pick input {
   width: 100%;
@@ -321,12 +297,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.35),
-      transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
   animation: ws-progress-sheen 1.1s linear infinite;
 }
 @keyframes ws-progress-sheen {
@@ -377,6 +348,10 @@ a:hover {
 }
 .text-muted {
   color: var(--ws-ink-mute) !important;
+}
+::-moz-selection {
+  background: var(--ws-primary);
+  color: var(--ws-surface);
 }
 ::selection {
   background: var(--ws-primary);
@@ -459,6 +434,7 @@ a:hover {
   height: 30px;
   width: auto;
   max-width: 150px;
+  -o-object-fit: contain;
   object-fit: contain;
   border-radius: 6px;
 }
@@ -635,6 +611,8 @@ a:hover {
   margin-right: 0.35rem;
 }
 .ws-currency select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   background: var(--ws-wash);
   border: none;
@@ -942,6 +920,9 @@ textarea.form-control {
   background: var(--ws-card);
   border-color: var(--ws-primary);
   box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
+}
+.form-control::-moz-placeholder {
+  color: var(--ws-ink-mute);
 }
 .form-control::placeholder {
   color: var(--ws-ink-mute);
@@ -1730,22 +1711,14 @@ select.form-control {
   inset: 0;
   width: 100%;
   height: 100%;
+  -o-object-fit: cover;
   object-fit: cover;
 }
 .ws-hero2-bg::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      78deg,
-      rgba(10, 10, 10, 0.88) 20%,
-      rgba(10, 10, 10, 0.5) 55%,
-      rgba(10, 10, 10, 0.18) 100%),
-    linear-gradient(
-      to top,
-      rgba(10, 10, 10, 0.82),
-      transparent 40%);
+  background: linear-gradient(78deg, rgba(10, 10, 10, 0.88) 20%, rgba(10, 10, 10, 0.5) 55%, rgba(10, 10, 10, 0.18) 100%), linear-gradient(to top, rgba(10, 10, 10, 0.82), transparent 40%);
 }
 .ws-hero2 .ws-hero2-inner {
   position: relative;
@@ -1786,6 +1759,7 @@ select.form-control {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.35);
   color: #fff;
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 .ws-hero2 .btn-hero-ghost:hover {
@@ -1845,6 +1819,7 @@ select.form-control {
   inset: 0;
   width: 100%;
   height: 100%;
+  -o-object-fit: cover;
   object-fit: cover;
   transition: transform 500ms cubic-bezier(0.2, 0.6, 0.2, 1);
 }
@@ -1855,11 +1830,7 @@ select.form-control {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to top,
-      rgba(10, 10, 10, 0.8),
-      rgba(10, 10, 10, 0.04) 55%);
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.8), rgba(10, 10, 10, 0.04) 55%);
 }
 .ws-catcard-label {
   position: absolute;
@@ -1892,6 +1863,7 @@ select.form-control {
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.38);
   border: 1px solid rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   color: #fff;
   display: flex;
@@ -2024,6 +1996,7 @@ select.form-control {
 .ws-card-media img {
   width: 100%;
   height: 100%;
+  -o-object-fit: cover;
   object-fit: cover;
   transition: transform 250ms ease;
 }
@@ -2209,6 +2182,7 @@ select.form-control {
   margin-top: 1.5rem;
   background: var(--ws-wash);
   border-radius: 999px;
+  width: -moz-fit-content;
   width: fit-content;
 }
 .pagination .page-link {
@@ -2235,12 +2209,7 @@ select.form-control {
   box-shadow: 0 2px 8px rgba(10, 10, 10, 0.15);
 }
 .ws-process {
-  background:
-    radial-gradient(
-      42rem 20rem at 110% -30%,
-      rgba(217, 165, 20, 0.18),
-      transparent 60%),
-    var(--ws-grad-ink);
+  background: radial-gradient(42rem 20rem at 110% -30%, rgba(217, 165, 20, 0.18), transparent 60%), var(--ws-grad-ink);
   color: #fff;
   border-radius: var(--ws-radius-panel);
   box-shadow: var(--ws-shadow-card);
@@ -2304,6 +2273,7 @@ dialog.ws-palette {
 dialog.ws-drawer::backdrop,
 dialog.ws-palette::backdrop {
   background: rgba(10, 10, 10, 0.45);
+  -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
 dialog.ws-drawer {
@@ -2476,6 +2446,7 @@ dialog.ws-palette {
   inset: 0;
   margin: auto;
   width: min(580px, 94vw);
+  height: -moz-fit-content;
   height: fit-content;
   top: 14vh;
   bottom: auto;
@@ -2550,6 +2521,7 @@ dialog.ws-palette[open] .ws-palette-panel {
 .ws-palette-thumb img {
   width: 100%;
   height: 100%;
+  -o-object-fit: cover;
   object-fit: cover;
 }
 .ws-palette-hit-main {
@@ -2706,6 +2678,7 @@ footer.web-footer {
   height: 34px;
   width: auto;
   max-width: 190px;
+  -o-object-fit: contain;
   object-fit: contain;
 }
 .ws-footer-grid h6 {
@@ -2810,6 +2783,7 @@ html {
 .ws-contact-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  -moz-column-gap: 1.2rem;
   column-gap: 1.2rem;
 }
 .ws-contact-actions {
@@ -3282,4 +3256,4 @@ html.ws-full .ws-portal {
 .d-none {
   display: none !important;
 }
-/*# sourceMappingURL=webstore.bundle.4RQY6KNW.css.map */
+/*# sourceMappingURL=webstore.bundle.IFEK5ZQ5.css.map */

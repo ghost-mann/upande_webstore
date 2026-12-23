@@ -572,6 +572,9 @@ DESKTOP_ICON = "Webstore"
 #: What the tile was called before: renamed, not duplicated
 OLD_DESKTOP_ICONS = ("Upande Webstore",)
 DESKTOP_LABEL = DESKTOP_ICON
+#: The workspace behind the tile. Frappe's grid seeder gives every public workspace a Link icon
+#: under its app's tile, and an App tile with a visible child opens as a folder
+WORKSPACE_ICON = "Upande Webstore"
 # Animated SVG in the Upande CRM tile's style: a cart rolls in, a rose blooms in
 # it, and the Upande arrow rises out, once, then rests as the plain Upande badge
 # so the Upande tiles sit level. The desk draws it through <img>, where its CSS
@@ -604,7 +607,10 @@ def ensure_desktop_icon():
 		"/desk/upande-webstore",
 	)
 	for old in OLD_DESKTOP_ICONS:
-		if frappe.db.exists("Desktop Icon", old) and not frappe.db.exists("Desktop Icon", DESKTOP_ICON):
+		# only the old tile: a Link of that name is the workspace's icon, see hide_workspace_icon
+		if frappe.db.get_value("Desktop Icon", old, "icon_type") == "App" and not frappe.db.exists(
+			"Desktop Icon", DESKTOP_ICON
+		):
 			frappe.rename_doc("Desktop Icon", old, DESKTOP_ICON, force=True)
 	if frappe.db.exists("Desktop Icon", DESKTOP_ICON):
 		doc = frappe.get_doc("Desktop Icon", DESKTOP_ICON)
@@ -623,6 +629,59 @@ def ensure_desktop_icon():
 		"bg_color": "gray",
 	})
 	doc.save(ignore_permissions=True)
+	hide_workspace_icon()
+
+
+def hide_workspace_icon():
+	"""Keep the Webstore tile a single icon that opens the workspace, not a folder.
+
+	Frappe's `create_desktop_icons_from_workspace` hides a workspace's icon only when
+	the workspace is named after the app's title. Ours is "Upande Webstore" and the
+	app is "Webstore", so it was put inside the tile, which turned it into a folder of
+	one. Deleting the icon does not last: the next app install seeds it again. The
+	seeder skips an icon that exists, so it is kept, hidden and outside the tile.
+
+	Not `standard`: Frappe removes standard icons no app ships a file for.
+	"""
+	if frappe.db.exists("Desktop Icon", WORKSPACE_ICON):
+		doc = frappe.get_doc("Desktop Icon", WORKSPACE_ICON)
+	else:
+		doc = frappe.new_doc("Desktop Icon")
+	doc.update({
+		"label": WORKSPACE_ICON,
+		"standard": 0,
+		"app": "upande_webstore",
+		"icon_type": "Link",
+		"link_type": "Workspace Sidebar",
+		"link_to": WORKSPACE_ICON,
+		"parent_icon": None,
+		"hidden": 1,
+	})
+	# link_to names a Workspace Sidebar record, which Frappe no longer keeps
+	doc.flags.ignore_links = True
+	doc.save(ignore_permissions=True)
+	_hide_workspace_icon_in_saved_layouts()
+
+
+def _hide_workspace_icon_in_saved_layouts():
+	"""A user's saved grid keeps its own `hidden` and `parent_icon`, so the row alone does not reach it."""
+	if not frappe.db.exists("DocType", "Desktop Layout"):
+		return
+	for row in frappe.get_all(
+		"Desktop Layout", filters={"layout": ["like", f"%{WORKSPACE_ICON}%"]}, fields=["name", "layout"]
+	):
+		layout = frappe.parse_json(row.layout)
+		if not isinstance(layout, list):
+			continue
+		changed = False
+		for icon in layout:
+			if icon.get("label") != WORKSPACE_ICON or icon.get("icon_type") != "Link":
+				continue
+			if icon.get("hidden") != 1 or icon.get("parent_icon"):
+				icon.update({"hidden": 1, "parent_icon": None})
+				changed = True
+		if changed:
+			frappe.db.set_value("Desktop Layout", row.name, "layout", json.dumps(layout))
 
 
 CLAIM_TYPE_DOCTYPE = "Webstore Claim Type"
